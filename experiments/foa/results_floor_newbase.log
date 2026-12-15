@@ -21,3 +21,58 @@ E16: 756/840 tasks, 2362s
 E16: 840/840 tasks, 2626s
 E16: 840 tasks, 4200 runs in 2626s; appended to E16.pkl
 E2: 84/840 tasks, 271s
+E2: 168/840 tasks, 547s
+E2: 252/840 tasks, 795s
+E2: 336/840 tasks, 1033s
+E2: 420/840 tasks, 1279s
+E2: 504/840 tasks, 1530s
+E2: 588/840 tasks, 1787s
+E2: 672/840 tasks, 2038s
+E2: 756/840 tasks, 2296s
+E2: 840/840 tasks, 2550s
+E2: 840 tasks, 4200 runs in 2550s; appended to E2.pkl
+E1: 10/100 tasks, 30s
+E1: 20/100 tasks, 58s
+E1: 30/100 tasks, 87s
+E1: 40/100 tasks, 116s
+E1: 50/100 tasks, 144s
+E1: 60/100 tasks, 171s
+E1: 70/100 tasks, 198s
+E1: 80/100 tasks, 224s
+E1: 90/100 tasks, 250s
+E1: 100/100 tasks, 275s
+E1: 100 tasks, 500 runs in 275s; appended to E1.pkl
+E10: 5/50 tasks, 11s
+E10: 10/50 tasks, 23s
+E10: 15/50 tasks, 34s
+E10: 20/50 tasks, 45s
+E10: 25/50 tasks, 51s
+E10: 30/50 tasks, 62s
+E10: 35/50 tasks, 73s
+E10: 40/50 tasks, 85s
+E10: 45/50 tasks, 96s
+E10: 50/50 tasks, 102s
+E10: 50 tasks, 250 runs in 102s; appended to E10.pkl
+E6b: 50/500 tasks, 204s
+E6b: 100/500 tasks, 399s
+E6b: 150/500 tasks, 597s
+E6b: 200/500 tasks, 799s
+E6b: 250/500 tasks, 993s
+E6b: 300/500 tasks, 1195s
+E6b: 350/500 tasks, 1391s
+E6b: 400/500 tasks, 1584s
+E6b: 450/500 tasks, 1780s
+E6b: 500/500 tasks, 1975s
+E6b: 500 tasks, 2500 runs in 1975s; appended to E6b.pkl
+E13: 120/1200 tasks, 417s
+E13: 240/1200 tasks, 828s
+E13: 360/1200 tasks, 1241s
+E13: 480/1200 tasks, 1655s
+E13: 600/1200 tasks, 2068s
+E13: 720/1200 tasks, 2481s
+E13: 840/1200 tasks, 2894s
+E13: 960/1200 tasks, 3307s
+E13: 1080/1200 tasks, 3718s
+E13: 1200/1200 tasks, 4132s
+E13: 1200 tasks, 6000 runs in 4132s; appended to E13.pkl
+NEWBASEDONE

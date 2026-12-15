@@ -1,5 +1,5 @@
 """
-One command per run for the ESP32 gateway testbed (testbed v2, the method section of the report (revision/FOA_Report_v3_gateway)).
+One command per run for the ESP32 gateway testbed (testbed v2, the method section of the report (report)).
 
     python firmware\\laptop\\gw_experiment.py <kind> --block <N> [options]
 

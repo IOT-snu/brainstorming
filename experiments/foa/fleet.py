@@ -111,7 +111,7 @@ POLICIES = {
     "ciota": P("ciota", mode="ciota", peers="same", agg="cwmed"),
     "foa": P("foa", mode="foa"),
     "foa_v1": P("foa_v1", mode="foa", tether=False, lam_max=1.0, cs_grow=True, B0=0.1),   # v1 exactly as first specified
-    # 2024-2026 baselines, re-implemented on the same detector state (revision/NEW_BASELINES.md)
+    # 2024-2026 baselines, re-implemented on the same detector state (docs/new_baselines.md)
     "medbn": P("medbn", mode="medbn"),
     "anad": P("anad", mode="anad"),
     "mateen_fooled": P("mateen_fooled", mode="mateen", label_poison="benign"),

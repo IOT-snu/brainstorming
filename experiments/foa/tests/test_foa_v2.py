@@ -1,5 +1,5 @@
 """
-Tests of FOA v2 (the method section of the report (revision/FOA_Report_v3_gateway)): tethered budgets and stalled peers abstaining (M1).
+Tests of FOA v2 (the report in report/): tethered budgets and stalled peers abstaining (M1).
 Run from the repo root:  python3 -m pytest -q experiments/foa/tests   (also with FOA_FLOOR=1)
 
   (a) window guarantee: over any k cycles ||X(t+k) - X(t)|| <= (2 width + rate k) rho for every budgeted

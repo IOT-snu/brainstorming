@@ -3,7 +3,7 @@
 Ma'am's point 8: one ESP32 is the gateway, keeps statistics for each board (4 or 5 ESP8266 boards)
 and runs six rules side by side on the same traffic: `static`, `auto` (RTTAD-style), `gate`
 (alarm-rate switch-off), `foa` (FOA v2), `lone` (FOA v2 without peers) and `foav1` (FOA v1). The
-method and the experiments are specified in the method section of the report (revision/FOA_Report_v3_gateway); the hardware section of the report
+method and the experiments are specified in the report in report/; the hardware section of the report
 explains why v2 exists.
 
 ## Hardware

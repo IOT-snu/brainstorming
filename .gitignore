@@ -6,6 +6,7 @@ gw_secrets.h
 
 # --- private notes, editor and OS files (all hidden files and folders at the root except .gitignore)
 notes/private/
+_local_unversioned/
 /.*
 !/.gitignore
 .DS_Store

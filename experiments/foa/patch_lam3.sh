@@ -1,5 +1,5 @@
 #!/bin/bash
-# Held-out patch for FOA v2 with Lambda = 3 (the method section of the report (revision/FOA_Report_v3_gateway)).
+# Held-out patch for FOA v2 with Lambda = 3 (the report in report/).
 cd "$(dirname "$0")"
 until grep -q ALLDONE results_floor/run_all_v2.log; do sleep 30; done
 rm -rf results_floor_v2lam1 && cp -R results_floor results_floor_v2lam1

@@ -1,6 +1,6 @@
 """
 2024-2026 baselines re-implemented on the same per-device (mu, s) detector state as every other rule
-(revision/NEW_BASELINES.md). None of the authors' code is used (their repositories carry no licence);
+(docs/new_baselines.md). None of the authors' code is used (their repositories carry no licence);
 each rule follows the published mechanism, mapped onto the centre-and-spread detector:
 
   medbn    MedBN (Park et al., CVPR 2024): robust test-time adaptation with median statistics. The centre

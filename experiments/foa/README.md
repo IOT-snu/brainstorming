@@ -43,7 +43,7 @@ cd experiments/foa && python3 analysis_e0.py && python3 synth_experiments.py
 cd experiments/foa && python3 experiments.py all --seeds 10 --jobs 9
 ```
 ```bash
-cd experiments/foa && python3 figures.py && python3 ../../paper/make_numbers.py
+cd experiments/foa && python3 figures.py && python3 ../../tools/make_numbers.py
 ```
 ```bash
 cd paper && cp ../experiments/foa/figures/*.pdf figures/ && tectonic main.tex

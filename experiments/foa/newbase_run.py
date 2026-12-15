@@ -2,7 +2,7 @@
 Held-out runs (seeds 2 to 11) of the 2024-2026 baselines re-implemented in baselines.py (MedBN-style,
 Adaptive-NAD-style, Mateen-style with a fooled and with an oracle labeller, BALANCE-style), on the same grids
 as the main experiments, appended to results_floor/<exp>.pkl so every table compares them on identical
-tasks. Their settings are the papers' defaults; nothing was tuned on our side (revision/NEW_BASELINES.md).
+tasks. Their settings are the papers' defaults; nothing was tuned on our side (docs/new_baselines.md).
 
     OMP_NUM_THREADS=1 FOA_FLOOR=1 python3 newbase_run.py E3 E16 E2 E1 ... [--jobs 8]
 Writes results_floor/<exp>_newbase.pkl, then appends its rows to results_floor/<exp>.pkl (once: rows of these

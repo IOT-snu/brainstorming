@@ -431,7 +431,7 @@ def grid(exp, seeds, quick=False):
                     T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", detector="kitsune", attackers=[att(v, mode, 0.3)],
                                   policies=["auto", "or", "frozen", "kl", "foa"], traces=False,
                                   tags=dict(kind="attack", victim=v, mode=mode, p=0.3)))
-    elif exp == "E19":  # attack start versus device age (FOA v2, the method section of the report (revision/FOA_Report_v3_gateway)). v1's budgets
+    elif exp == "E19":  # attack start versus device age (FOA v2, the report in report/). v1's budgets
         # grow with the device's age, so a device that has learned quietly for 400 cycles has headroom an attacker
         # can spend at the single-device rule's speed; v2's tethered budgets do not grow. Both arms use the same
         # streams (walked over 640 cycles) and the same 200-cycle attack: from cycle 40 (young, run of 240 cycles)

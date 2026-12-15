@@ -11,7 +11,7 @@
 [![Datasets](https://img.shields.io/badge/data-N--BaIoT%20%7C%20CESNET%20%7C%20UNSW-2a78d6)](#-data)
 [![Tests](https://img.shields.io/badge/tests-43%20passing-1baf7a)](experiments/foa/tests)
 [![C%E2%86%94Python](https://img.shields.io/badge/C%20%E2%86%94%20Python-bit%20equivalent-1baf7a)](firmware/host_test.c)
-[![Report](https://img.shields.io/badge/report-PDF-eb6834)](revision/FOA_Report_v3_gateway/G04_FOA_Report.pdf)
+[![Report](https://img.shields.io/badge/report-PDF-eb6834)](report/G04_FOA_Report.pdf)
 
 **Rishit Kamboj · Farhan Naik** · supervised by **Dr. Karnish Nasrin Ahmed Tapadar**
 Department of Computer Science and Engineering, Shiv Nadar University
@@ -49,7 +49,7 @@ IoT intrusion detectors must keep learning as normal traffic drifts, and that le
 | Mateen-style, **oracle** labeller that recognises every poison point | 1.1 % | 5.2 % (41 % victim false alarms) | ≈ 4,000 / run |
 | **FOA** | **1.9 %** | **36.4 %** | **none** |
 
-FOA is the best rule that needs no labels; only Mateen with a perfect human labeller does better, at thousands of labels per run. Details: [`revision/NEW_BASELINES.md`](revision/NEW_BASELINES.md).
+FOA is the best rule that needs no labels; only Mateen with a perfect human labeller does better, at thousands of labels per run. Details: [`docs/new_baselines.md`](docs/new_baselines.md), and Section V-D of the report.
 </details>
 
 <details>
@@ -99,6 +99,7 @@ More in [`experiments/foa/figures_floor/`](experiments/foa/figures_floor) (liven
 ## 🗂️ Repository layout
 
 ```
+├── report/                      # the paper: G04_FOA_Report.tex / .pdf and its figures
 ├── experiments/
 │   ├── foa/                     # simulator, FOA rule, baselines, experiment grids, figures
 │   │   ├── foa_rule.py          #   the FOA update (Algorithm 1)
@@ -111,17 +112,20 @@ More in [`experiments/foa/figures_floor/`](experiments/foa/figures_floor) (liven
 │   │   ├── results_floor_v1/    #   ablation: FOA v1 (budgets grow with age)
 │   │   ├── results_floor_v2lam1/#   ablation: v2 as first frozen
 │   │   └── figures_floor/       #   final figures (PDF + PNG)
-│   └── hardware/
-│       ├── gw_logs/             # ESP32-gateway runs (raw serial logs)
-│       └── board_logs_v1/       # ESP8266 board runs (gzip-compressed serial logs)
+│   ├── hardware/
+│   │   ├── gw_logs/             #   ESP32-gateway runs (raw serial logs)
+│   │   └── board_logs_v1/       #   ESP8266 board runs (gzip-compressed serial logs)
+│   └── get_nbaiot.py            # dataset download
 ├── firmware/
 │   ├── esp32_gateway/           # gateway: one detector per device, six rules side by side
 │   ├── esp8266_foa/             # device firmware (normal and attack builds)
 │   ├── laptop/                  # gw_experiment.py (one command per run), analysis, traffic
+│   ├── build_guide/             # wiring and build guide
 │   └── host_test.c              # C ↔ Python equivalence test on recorded vectors
-├── revision/FOA_Report_v3_gateway/   # the report (LaTeX + PDF + figures)
-├── paper/                       # earlier paper editions and the numbers/figure generators
-└── docs/                        # hardware guide (Windows, 5 boards)
+├── docs/                        # hardware guide (5 boards), baselines write-up, circuit, photos
+├── tools/                       # number and figure generators for the report
+├── presentations/               # slide decks (+ the script that builds the final deck)
+└── archive/                     # earlier explorations, earlier editions, early research notes
 ```
 
 ## 🚀 Reproduce
@@ -134,7 +138,7 @@ python3 -m pytest -q tests                          # 43 tests
 OMP_NUM_THREADS=1 FOA_FLOOR=1 python3 experiments.py all --jobs 8     # held-out runs → results_floor/
 OMP_NUM_THREADS=1 FOA_FLOOR=1 python3 newbase_run.py E3 E16 E2 E1     # 2024 baselines
 FOA_FLOOR=1 python3 figures.py                      # figures → figures_floor/
-cd ../.. && FOA_RESULTS=experiments/foa/results_floor python3 paper/make_numbers.py   # every number in the report
+cd ../.. && FOA_RESULTS=experiments/foa/results_floor python3 tools/make_numbers.py   # every number in the report
 ```
 
 Firmware equivalence (C core against the Python rule):
@@ -150,6 +154,8 @@ cc -O2 -o host_test firmware/host_test.c firmware/esp8266_foa/foa_core.c firmwar
 ## 🔌 Hardware
 
 One **ESP32** acts as the home gateway (Wi-Fi access point, one detector per device, six rules side by side) and five **ESP8266** boards act as devices, one of which can be flashed to poison its own traffic. A laptop sends keep-alives and logs everything; every packet is logged so a run can be replayed offline (`firmware/esp32_gateway/gw_replay.c`). Step-by-step guide: [`docs/FOA_Hardware_Guide_v2.pdf`](docs/FOA_Hardware_Guide_v2.pdf).
+
+<p align="center"><img src="docs/images/testbed_photo.jpg" width="640" alt="The testbed: ESP32 gateway, ESP8266 devices and the logging laptop"/></p>
 
 ## 📦 Data
 
