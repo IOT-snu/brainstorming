@@ -20,11 +20,11 @@ Department of Computer Science and Engineering, Shiv Nadar University
 
 ---
 
-## ✨ In one paragraph
+## Summary
 
 IoT intrusion detectors must keep learning as normal traffic drifts, and that learning is their weak point: a slow poisoner can walk a self-labelling detector until an attack looks normal, and a defence that stops learning on suspicious traffic can be frozen by an attacker who trips it and leaves. **FOA** runs on the gateway that already sees every device's traffic and turns the other devices into a second witness. Change that devices **from other vendors** also see is applied; the device-specific rest passes through a budget **tethered to a slowly moving reference**, so over any window an attacker can move a detector only a fixed distance plus a fixed rate, whatever the device's age. Devices run nothing new.
 
-## 📊 Headline results (held-out seeds, same coverage floor for every rule)
+## Headline results (held-out seeds, same coverage floor for every rule)
 
 | Setting | **FOA** | Best other label-free rule | Rules that adapt (RTTAD, DriftXpert, WARDEN, alarm switch-off) |
 |---|:---:|:---:|:---:|
@@ -38,7 +38,7 @@ IoT intrusion detectors must keep learning as normal traffic drifts, and that le
 | Device attacked after hundreds of quiet cycles | **1.2 %**, ≈ 60 cycles to fall | — | FOA v1: median **0 cycles** |
 
 <details>
-<summary><b>🔬 Against 2024 methods (re-implemented on the same detector, data and seeds)</b></summary>
+<summary><b> Against 2024 methods (re-implemented on the same detector, data and seeds)</b></summary>
 
 | Rule | Drift + poisoner (E3) | Infected device (E16) | Labels needed |
 |---|:---:|:---:|:---:|
@@ -53,7 +53,7 @@ FOA is the best rule that needs no labels; only Mateen with a perfect human labe
 </details>
 
 <details>
-<summary><b>⚠️ Honest limitations</b></summary>
+<summary><b> Honest limitations</b></summary>
 
 - Drift on **one device alone** costs that device about 35 % false alarms (every rule that follows it freely can be poisoned the same way; the report proves the two are indistinguishable).
 - With an **Isolation Forest** detector FOA follows drift as well as a lone detector but is compromised about as often (17.1 % vs 15.2 %); with **Kitsune** it is the least compromised (13.3 % vs 28.6–40 %).
@@ -61,7 +61,7 @@ FOA is the best rule that needs no labels; only Mateen with a perfect human labe
 - The ESP8266 board runs used FOA v1; board runs of the final rule on the ESP32 gateway are planned.
 </details>
 
-## 🧭 How it works
+##  How it works
 
 ```mermaid
 flowchart LR
@@ -84,7 +84,7 @@ flowchart LR
 - **The common channel never widens the spread** (spread inflation is the cheapest way to hide an attack); stalled peers abstain.
 - Stated properties: a window bound on attacker movement, a minimum time to compromise (100 cycles for a target two alarm radii away), and bounded influence of compromised peers (geometric-median breakdown).
 
-## 🖼️ Figures
+##  Figures
 
 | Poisoning hidden in drift | Device age |
 |:---:|:---:|
@@ -96,7 +96,7 @@ flowchart LR
 
 More in [`experiments/foa/figures_floor/`](experiments/foa/figures_floor) (liveness, theory checks, gossip attacks, monoculture botnet).
 
-## 🗂️ Repository layout
+##  Repository layout
 
 ```
 ├── report/                      # the paper: G04_FOA_Report.tex / .pdf and its figures
@@ -128,7 +128,7 @@ More in [`experiments/foa/figures_floor/`](experiments/foa/figures_floor) (liven
 └── archive/                     # earlier explorations, earlier editions, early research notes
 ```
 
-## 🚀 Reproduce
+##  Reproduce
 
 ```bash
 python3 -m pip install numpy scipy scikit-learn matplotlib pyserial
@@ -151,13 +151,13 @@ cc -O2 -o host_test firmware/host_test.c firmware/esp8266_foa/foa_core.c firmwar
 
 **Evaluation protocol.** Every design choice was made on development seeds 0–1; every reported number uses held-out seeds 2–11, with paired attacker-free controls. Revisions of the rule and their reasons are disclosed in the report.
 
-## 🔌 Hardware
+##  Hardware
 
 One **ESP32** acts as the home gateway (Wi-Fi access point, one detector per device, six rules side by side) and five **ESP8266** boards act as devices, one of which can be flashed to poison its own traffic. A laptop sends keep-alives and logs everything; every packet is logged so a run can be replayed offline (`firmware/esp32_gateway/gw_replay.c`). Step-by-step guide: [`docs/FOA_Hardware_Guide_v2.pdf`](docs/FOA_Hardware_Guide_v2.pdf).
 
 <p align="center"><img src="docs/images/testbed_photo.jpg" width="640" alt="The testbed: ESP32 gateway, ESP8266 devices and the logging laptop"/></p>
 
-## 📦 Data
+##  Data
 
 | Dataset | Use | Source |
 |---|---|---|
@@ -167,7 +167,7 @@ One **ESP32** acts as the home gateway (Wi-Fi access point, one detector per dev
 
 Datasets are not redistributed here; N-BaIoT downloads with `experiments/get_nbaiot.py`, and the CESNET and UNSW loaders are in `experiments/foa/`.
 
-## 📝 Citation
+##  Citation
 
 If you use this work, please cite it (GitHub's **"Cite this repository"** button uses [`CITATION.cff`](CITATION.cff)):
 
@@ -181,7 +181,7 @@ If you use this work, please cite it (GitHub's **"Cite this repository"** button
 }
 ```
 
-## 📄 License
+##  License
 
 No license is granted yet: all rights reserved by the authors. You may read the code and cite the work; please contact the authors for any other use.
 
