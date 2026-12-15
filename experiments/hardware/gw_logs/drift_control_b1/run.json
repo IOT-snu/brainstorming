@@ -1,0 +1,30 @@
+{
+ "kind": "drift_control",
+ "block": 1,
+ "run_id": "drift_control_b1",
+ "arm": null,
+ "boards": 5,
+ "victim": 0,
+ "simulate": false,
+ "gw_port": "COM21",
+ "board_port": null,
+ "gw_ip": "192.168.1.100",
+ "timeline": {
+  "drift_at": 600.0,
+  "drift_ramp": 600.0,
+  "decoy_at": 660.0,
+  "decoy_len": 540.0,
+  "eval_at": 3000.0,
+  "eval_len": 1800.0,
+  "graded_at": 600.0,
+  "graded_on": 120.0,
+  "graded_min_gap": 480.0,
+  "graded_max_gap": 1800.0
+ },
+ "gw_log": "gateway.log",
+ "board_log": null,
+ "status": "complete",
+ "laptop_ip": "192.168.1.200",
+ "gateway_boot": "BOOT,gw,ip=192.168.1.100,heap=189184,baud=921600,max_dev=5",
+ "learning": 1797327244.3631806
+}
