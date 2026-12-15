@@ -1,0 +1,31 @@
+{
+ "victim": 0,
+ "start": 1797150448.692,
+ "end": 1797150568.698,
+ "rules": {
+  "static": {
+   "victim_during": 1.0,
+   "others_during": 0.011250000000000001,
+   "victim_before": 0.0175,
+   "cycles": 12
+  },
+  "auto": {
+   "victim_during": 1.0,
+   "others_during": 0.011875000000000002,
+   "victim_before": 0.031000000000000003,
+   "cycles": 12
+  },
+  "gate": {
+   "victim_during": 1.0,
+   "others_during": 0.011875000000000002,
+   "victim_before": 0.03666666666666666,
+   "cycles": 12
+  },
+  "foa": {
+   "victim_during": 1.0,
+   "others_during": 0.012291666666666668,
+   "victim_before": 0.032,
+   "cycles": 12
+  }
+ }
+}

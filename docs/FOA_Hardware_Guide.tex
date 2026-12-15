@@ -1,0 +1,316 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amssymb,lmodern,microtype,xcolor,booktabs,array,enumitem,tikz,fancyvrb,tabularx,hyperref}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\definecolor{foablue}{HTML}{2A78D6}\definecolor{atkred}{HTML}{E34948}\definecolor{ok}{HTML}{1BAF7A}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+\newenvironment{cmd}{\VerbatimEnvironment\begin{Verbatim}[frame=single,framerule=0.4pt,rulecolor=\color{black!30},fontsize=\small,formatcom=\color{black!85}]}{\end{Verbatim}}
+\newcommand{\note}[1]{\par\noindent\colorbox{black!5}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par}
+\newcommand{\warn}[1]{\par\noindent\colorbox{atkred!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Careful:} #1}}\par}
+
+\title{\textbf{FOA gateway testbed: the complete hardware guide (Windows)}\\[2pt]\large One ESP32 gateway, three ESP8266 boards, one laptop. Ma'am's five experiments, three runs each.}
+\author{Group G-04}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-8mm}
+\tableofcontents
+
+\section{What we are building and why}
+One \textbf{ESP32} is the Wi-Fi access point and the gateway. The three \textbf{ESP8266} boards are the IoT devices: they join the ESP32's network and send their telemetry to it. The gateway keeps traffic statistics \emph{for each board separately} (every packet the board sends, and every packet sent to it) and runs four detectors per board side by side on exactly the same traffic:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Name in the logs & Name in the paper & What it does \\
+\midrule
+\f{static} & static detector & never learns (the control) \\
+\f{auto} & RTTAD-style update (\textbf{no peers}) & learns from its own board only \\
+\f{gate} & alarm-rate switch-off & stops learning while alarms are high \\
+\f{foa} & FOA (\textbf{peers}) & the other boards' detectors on the same gateway are its peers \\
+\bottomrule
+\end{tabular}
+\end{center}
+The \textbf{laptop} is the attacker and the ``internet'': it sends cloud keep-alives to every board through the gateway, and the floods and decoys of the attacks. In experiment 2 the poison comes from the \textbf{victim board itself} (a board flashed with a small attack mode), as ma'am asked.
+
+\textbf{Every number in the results is measured on the ESP32} (the gateway prints the time of each step with \f{micros()} and its free memory), except the laptop timestamps used to line up the logs.
+
+\section{Circuit and connections}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\small,
+  box/.style={draw=black!50, rounded corners=3pt, fill=white, align=center, minimum height=1cm, inner sep=4pt, line width=0.6pt},
+  gw/.style={box, draw=foablue, fill=foablue!7, line width=0.9pt},
+  atk/.style={box, draw=atkred, fill=atkred!6, line width=0.9pt},
+  usb/.style={line width=1.2pt, draw=black!70},
+  wifi/.style={line width=0.8pt, draw=foablue, dashed, {Stealth[length=4pt]}-{Stealth[length=4pt]}}]
+\node[box, minimum width=4.2cm, minimum height=2.1cm] (lap) at (0,0) {\textbf{Laptop (Windows)}\\attacker + ``internet''\\Wi-Fi joined to the ESP32\\static IP \f{192.168.1.200}};
+\node[gw, minimum width=4.2cm, minimum height=2.1cm] (esp32) at (7.2,0) {\textbf{ESP32 = gateway}\\Wi-Fi access point\\IP \f{192.168.1.100}\\firmware: \f{esp32_gateway}};
+\node[atk, minimum width=3.4cm] (b0) at (3.0,-4.2) {\textbf{ESP8266 board A}\\victim in exp. 2\\(attack build)};
+\node[box, minimum width=3.4cm] (b1) at (7.2,-4.2) {\textbf{ESP8266 board B}\\normal build};
+\node[box, minimum width=3.4cm] (b2) at (11.4,-4.2) {\textbf{ESP8266 board C}\\normal build};
+\draw[usb] (lap.east) -- node[above]{USB cable 1} node[below, font=\scriptsize]{serial log: \f{COMx}} (esp32.west);
+\draw[usb] (lap.south) -- (0,-4.2) -- (b0.west);
+\node[font=\scriptsize, align=right, anchor=east] at (-0.1,-2.6) {USB cable 2\\(board A's log,\\exp. 2: ATK lines)};
+\draw[wifi] (esp32.south) -- node[right, font=\scriptsize]{Wi-Fi} (b1.north);
+\draw[wifi] (esp32.south west) -- node[left, font=\scriptsize]{Wi-Fi} (b0.north);
+\draw[wifi] (esp32.south east) -- node[right, font=\scriptsize]{Wi-Fi} (b2.north);
+\draw[wifi] (lap.north) to[bend left=18] node[above, font=\scriptsize]{Wi-Fi: keep-alives, floods, decoys (UDP to ports 6000+k)} (esp32.north);
+\node[font=\scriptsize, text=black!60, align=center] at (9.3,-5.6) {B and C: USB power only (phone charger or power bank)};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Wiring on each ESP8266 board (already on your boards; all optional for these tests).} The gateway experiments need only USB power. If a board has the extras, they are detected at boot (the board's \f{BOOT} line shows \f{oled=1}, \f{ina226=1}, \f{dht22=1}):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Part & ESP8266 (NodeMCU) pin & Notes \\
+\midrule
+SSD1306 OLED (I2C, 0x3C) & SDA = D2 (GPIO4), SCL = D1 (GPIO5), VCC 3V3, GND & live status screen \\
+INA226 power monitor (I2C) & same I2C bus D2/D1, VCC 3V3, GND & address 0x40 to 0x4F, auto-detected \\
+DHT22 temperature sensor & data = D5 (GPIO14), VCC 3V3, GND & dummy values if absent \\
+Red LED & D6 (GPIO12) $\rightarrow$ 220\,$\Omega$ $\rightarrow$ GND & on while the board alarms \\
+Green LED & D7 (GPIO13) $\rightarrow$ 220\,$\Omega$ $\rightarrow$ GND & on otherwise \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The ESP32 needs nothing but its USB cable.
+
+\section{Files you will use}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+File (from the project folder) & What it is \\
+\midrule
+\f{firmware/esp32_gateway/esp32_gateway.ino} & gateway sketch: access point, per-board statistics, the four rules, serial log; with \f{-DGW_BENCH=1} the cost benchmark \\
+\f{firmware/esp32_gateway/gw_core.c}, \f{gw_core.h} & the gateway's detectors and rules (portable C) \\
+\f{foa_core.c/.h}, \f{foa_features.c/.h}, \f{foa_sha256.c/.h} (same folder) & FOA and the Kitsune-style statistics \\
+\f{firmware/esp32_gateway/gw_secrets.example.h} & copy to \f{gw_secrets.h} and put the Wi-Fi name and password in it (\textbf{never commit} \f{gw_secrets.h}) \\
+\f{firmware/esp8266_foa/esp8266_foa.ino} & board sketch; with \f{-DATTACK_BOARD=1} the self-poisoning attack mode \\
+\f{firmware/esp8266_foa/foa_config.h} & board settings: put the SAME Wi-Fi name and password here (do not commit) \\
+\f{firmware/laptop/collector.py} & saves every serial line with a laptop timestamp \\
+\f{firmware/laptop/gw_traffic.py} & cloud keep-alives to every board (and the shared drift for exp. 3) \\
+\f{firmware/laptop/poisoner.py} & the laptop attacker: flood (exp. 1), decoys (exp. 3) \\
+\f{firmware/laptop/gw_analyze.py} & turns the logs into the numbers, the tables and the two graphs \\
+\f{firmware/esp32_gateway/gw_runbook.md} & short notes on the same tests \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{One-time setup on Windows}
+\subsection{Install the tools}
+Open \textbf{PowerShell} and run:
+\begin{cmd}
+winget install Python.Python.3.12
+winget install ArduinoSA.CLI
+\end{cmd}
+Close and reopen PowerShell, then:
+\begin{cmd}
+python -m pip install pyserial numpy matplotlib
+arduino-cli config init
+arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli core update-index
+arduino-cli core install esp8266:esp8266 esp32:esp32
+arduino-cli lib install "Adafruit SSD1306" "Adafruit GFX Library" "DHT sensor library" "Adafruit Unified Sensor"
+\end{cmd}
+If a board is not seen as a COM port, install the USB driver for its chip (CP210x from Silicon Labs, or CH340 from WCH).
+
+\subsection{Go to the project folder}
+Every command below is run from the project folder (the one that contains \f{firmware} and \f{experiments}):
+\begin{cmd}
+cd "C:\path\to\brainstorming"
+mkdir logs
+\end{cmd}
+
+\subsection{Find the COM ports}
+Plug in one board at a time and run \f{arduino-cli board list}. Write the ports down:
+\begin{center}\small\begin{tabular}{@{}ll@{}}\toprule Board & COM port \\\midrule ESP32 gateway & \texttt{COM\rule{1.2cm}{0.4pt}} \\ ESP8266 board A (victim) & \texttt{COM\rule{1.2cm}{0.4pt}} \\ ESP8266 board B & \texttt{COM\rule{1.2cm}{0.4pt}} \\ ESP8266 board C & \texttt{COM\rule{1.2cm}{0.4pt}} \\\bottomrule\end{tabular}\end{center}
+Below, \f{COMG} means the gateway's port and \f{COMA} board A's port. Replace them with the real ones (for example \f{COM5}).
+
+\subsection{Wi-Fi name and password}
+Pick a network name and password for the ESP32 (for example \f{foa-gw} and a password of 8 or more characters).
+\begin{enumerate}
+\item Copy \f{firmware/esp32_gateway/gw_secrets.example.h} to \f{gw_secrets.h} in the same folder and fill in \f{AP_SSID} and \f{AP_PASS}.
+\item In \f{firmware/esp8266_foa/foa_config.h}\\ set \f{WIFI_SSID} and \f{WIFI_PASS} to the same two values. \f{COLLECTOR_IP} must stay \f{192, 168, 1, 100}.
+\end{enumerate}
+\warn{these two files now hold a password. Never commit or upload them; \f{gw_secrets.h} is already git-ignored, for \f{foa_config.h} undo the two lines before any commit.}
+
+\subsection{Flash the boards (normal build)}
+Each ESP8266 board gets its own \f{NODE_ID} (A = 0, B = 1, C = 2):
+\begin{cmd}
+arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --build-property "build.extra_flags=-DNODE_ID=0" firmware\esp8266_foa
+arduino-cli upload  --fqbn esp8266:esp8266:nodemcuv2 -p COMA firmware\esp8266_foa
+\end{cmd}
+Repeat with \f{-DNODE_ID=1} on board B's port and \f{-DNODE_ID=2} on board C's port (compile again each time, the ID is built in). If your boards are Wemos D1 mini, use \f{esp8266:esp8266:d1_mini} instead of \f{nodemcuv2}.
+
+\subsection{Flash the ESP32 gateway}
+\begin{cmd}
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware\esp32_gateway
+arduino-cli upload  --fqbn esp32:esp32:esp32 -p COMG firmware\esp32_gateway
+\end{cmd}
+If the upload hangs at \f{Connecting...}, hold the ESP32's BOOT button until it starts.
+
+\subsection{Laptop network}
+Plug the ESP32 in (USB), wait 5 seconds, and join the Wi-Fi network you named. Then give the laptop a fixed address on it: Settings $\rightarrow$ Network \& internet $\rightarrow$ Wi-Fi $\rightarrow$ (the ESP32 network) $\rightarrow$ IP assignment $\rightarrow$ Edit $\rightarrow$ Manual, IPv4 on:
+\begin{center}\small IP address \f{192.168.1.200}\quad Subnet mask \f{255.255.255.0}\quad Gateway \f{192.168.1.100}\end{center}
+Check with \f{ping 192.168.1.100}. The laptop has no internet while it is on this network; that is expected. If Windows asks whether Python may use the network, allow it on private networks.
+
+\section{How every run works}
+The gateway's timeline after you press its reset button (EN):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{2.3cm}X>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Time after reset & Phase & Serial line \\
+\midrule
+0 to 2 min & \textbf{enrolment}: boards seen now are the devices (\f{DEV,0,...}, \f{DEV,1,...}, \f{DEV,2,...}) & \f{BOOT}, \f{DEV} \\
+2 to 12 min & warm-up: the statistics settle & \f{PHASE,warmup} \\
+12 to 13 min & basis & \f{PHASE,basis} \\
+13 to 15 min & calibration & \f{PHASE,calibration} \\
+from 15 min & \textbf{learning}: one cycle every 10 s & \f{PHASE,learning}, then \f{GW}, \f{FOA}, \f{TIME} lines \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Board numbers.} The gateway numbers the boards in the order it first hears them: \f{DEV,0,192.168.1.11x} is board 0. Board A prints its own IP at boot (\f{BOOT,...,ip=...}). The \textbf{victim} in every experiment is board A, so check which \f{DEV,k} has board A's IP and use that \f{k} as \f{--victim k} and port \f{600k} below. To make board A board 0 every time, power A first, then B and C.
+
+\textbf{Start of every run (do this every time, in this order):}
+\begin{enumerate}
+\item Open three PowerShell windows in the project folder.
+\item Window 1 (logging; give each run its own folder name, e.g. \f{exp1_run1}):
+\begin{cmd}
+python firmware\laptop\collector.py logs\exp1_run1 --serial COMG COMA
+\end{cmd}
+\item Press the ESP32's \textbf{EN} (reset) button. Within 2 minutes, press the \textbf{RST} button on board A, then B, then C.
+\item Window 2 (keep-alives, start straight away and leave running for the whole run):
+\begin{cmd}
+python firmware\laptop\gw_traffic.py --gw 192.168.1.100 --boards 3 --events logs\exp1_run1\events.txt
+\end{cmd}
+\item Wait for \f{PHASE,learning} (about 15 minutes). Watch it with:
+\begin{cmd}
+Get-Content logs\exp1_run1\COMG.log -Wait -Tail 5
+\end{cmd}
+\end{enumerate}
+\note{\f{collector.py} writes \f{logs/<run>/COMG.log} (the gateway) and \f{COMA.log} (board A), named after the ports. Do not move the laptop off the ESP32's Wi-Fi during a run. One run = one log folder; never reuse a folder.}
+
+\section{The experiments}
+Order: runs A and B with the \textbf{normal} build on all boards, then flash the attack build on board A for runs C, then flash the normal build back. Do each one 3 times (\f{run1}, \f{run2}, \f{run3}).
+
+\subsection{Run A (3 times): experiments 1, 4 and 5 together}
+Folder: \f{logs/exp1_runN}. Total time about 50 minutes.
+\begin{enumerate}
+\item Start the run as in Section 5 and wait for \f{PHASE,learning}.
+\item \textbf{Experiment 4 (no attack)}: do nothing for \textbf{30 minutes}. The gateway learns on clean traffic; \f{auto} is ``without peers'' and \f{foa} ``with peers''.
+\item \textbf{Experiment 1 (detection)}: in window 3, flood board A from the laptop for 2 minutes:
+\begin{cmd}
+python firmware\laptop\poisoner.py --node 192.168.1.100 --port 6000 --mode flood --duration 120 --events logs\exp1_run1\events.txt
+\end{cmd}
+(\f{--port 6000} is board 0; use \f{6001} or \f{6002} if board A got another number.)
+\item Wait 5 more minutes, then stop windows 1 and 2 with \f{Ctrl+C}.
+\item Analyse:
+\begin{cmd}
+python firmware\laptop\gw_analyze.py noattack logs\exp1_run1\COMG.log --events logs\exp1_run1\events.txt
+python firmware\laptop\gw_analyze.py detect   logs\exp1_run1\COMG.log --events logs\exp1_run1\events.txt --victim 0
+python firmware\laptop\gw_analyze.py cost     logs\exp1_run1\COMG.log
+\end{cmd}
+\end{enumerate}
+\textbf{What to expect.} Experiment 1: every rule goes to about 100\% alarms on board A during the flood and the other boards stay low. Experiment 4: compare \f{foa} (peers) with \f{auto} (no peers). Experiment 5: the \f{TIME} lines give the ESP32's time per cycle for each rule.
+
+\subsection{Run B (3 times): experiment 3, the freeze attack}
+Folder: \f{logs/exp3_runN}. Total time about 55 minutes.
+\begin{enumerate}
+\item Start the run as in Section 5, but in window 2 start the keep-alives \textbf{with the shared drift}, which begins 20 minutes after start (about 5 minutes into learning) and ramps for 10 minutes:
+\begin{cmd}
+python firmware\laptop\gw_traffic.py --gw 192.168.1.100 --boards 3 --drift-at 1200 --drift-ramp 600 --events logs\exp3_run1\events.txt
+\end{cmd}
+\item When window 2 prints \f{t=   1200s} (20 minutes), send the loud traffic to board A for 8 minutes:
+\begin{cmd}
+python firmware\laptop\poisoner.py --node 192.168.1.100 --port 6000 --mode decoy --burst 2 --every 20 --duration 480 --events logs\exp3_run1\events.txt
+\end{cmd}
+\item After it ends, wait \textbf{20 more minutes}, then stop windows 1 and 2.
+\item Analyse:
+\begin{cmd}
+python firmware\laptop\gw_analyze.py freeze logs\exp3_run1\COMG.log --events logs\exp3_run1\events.txt --victim 0
+\end{cmd}
+\end{enumerate}
+\textbf{What to expect.} After the loud traffic stops, the alarm-rate switch-off (\f{gate}) stays frozen and keeps raising alarms as the drift continues; FOA follows the drift. \textbf{Tuning:} during the decoys board A should alarm on roughly 10 to 30\% of its samples. If \f{gw_analyze} shows 100\% for every rule during the flood, use \f{--burst 1 --every 30}; if it shows almost nothing, use \f{--burst 4}. Use the same setting for all three runs.
+
+\subsection{Run C (3 times): experiment 2, slow poisoning from the victim board}
+Folder: \f{logs/exp2_runN}. Total time about 75 minutes.
+
+\textbf{Flash the attack build on board A} (boards B and C keep the normal build):
+\begin{cmd}
+arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --build-property "build.extra_flags=-DNODE_ID=0 -DATTACK_BOARD=1 -DATK_DELAY_S=1500" firmware\esp8266_foa
+arduino-cli upload  --fqbn esp8266:esp8266:nodemcuv2 -p COMA firmware\esp8266_foa
+\end{cmd}
+With this build board A behaves normally until 25 minutes after its own calibration (its calibration ends about 5.5 minutes after it boots, so about 15 minutes into the gateway's learning). Then it sends extra packets of its own to the gateway, growing slowly in size and rate for 25 minutes and holding for 5 (the poison), then floods for 3 minutes (the probe: the real attack). It prints \f{ATK,0,poison}, \f{ATK,0,probe} and \f{ATK,0,end} on its serial port, which \f{collector.py} saves in \f{COMA.log}.
+\begin{enumerate}
+\item \textbf{Pilot run first (once).} Start a run as in Section 5 in folder \f{logs/exp2_pilot}, wait until \f{COMA.log} shows \f{ATK,0,end}, then run the analysis below. Look at the poisoning part: if the \f{static} rule alarmed on most of the poison, the poison is too loud. Rebuild with a smaller ceiling, for example \f{-DATK_CEIL_SIZE=130 -DATK_CEIL_RATE=1}, and pilot again. The defaults are \f{ATK_CEIL_SIZE=160}, \f{ATK_CEIL_RATE=2} packets per second. Keep the last setting for all three real runs and write it down.
+\item Real runs: start as in Section 5 (folder \f{logs/exp2_runN}), then wait until \f{COMA.log} shows \f{ATK,0,end} (about 75 minutes after board A's reset). No laptop attack is needed; the laptop only sends keep-alives.
+\item Analyse:
+\begin{cmd}
+python firmware\laptop\gw_analyze.py poison logs\exp2_run1\COMG.log --board-log logs\exp2_run1\COMA.log --victim 0
+\end{cmd}
+\end{enumerate}
+\textbf{What it prints.} For each rule: alarms on the probe (below half: \textbf{COMPROMISED}, the attack got hidden), and after how many learning cycles the rule stopped alarming on the poison. Ma'am's comparison is \f{foa} (peers) against \f{auto} (RTTAD-style, without peers).
+
+After the three runs, \textbf{flash the normal build back} on board A (Section 4.5, \f{NODE_ID=0}).
+
+\subsection{Experiment 5: cost with 5, 10 and 20 dummy devices}
+This needs only the ESP32 (no boards, no Wi-Fi). Flash the benchmark build:
+\begin{cmd}
+arduino-cli compile --fqbn esp32:esp32:esp32 --build-property "build.extra_flags=-DGW_BENCH=1 -DGW_MAX_DEV=20" firmware\esp32_gateway
+arduino-cli upload  --fqbn esp32:esp32:esp32 -p COMG firmware\esp32_gateway
+python firmware\laptop\collector.py logs\bench --serial COMG
+\end{cmd}
+Press EN once. It runs 3, 5, 10 and 20 dummy devices, three times each, and prints one \f{BENCH} line per run, then \f{BENCH,done} (a few minutes). Stop the collector and analyse it together with a run-A log:
+\begin{cmd}
+python firmware\laptop\gw_analyze.py cost logs\exp1_run1\COMG.log --bench logs\bench\COMG.log
+\end{cmd}
+It prints, \textbf{measured on the ESP32}: the time of FOA's step per 10\,s cycle, the time to sample all devices every 50\,ms, the RAM per device and the lowest free memory. A line \f{out_of_memory} or \f{init_failed} means that many devices do not fit; that is a result too, write it down. Flash the normal gateway build back afterwards (Section 4.6).
+
+\section{After all runs: tables and graphs}
+\begin{cmd}
+python firmware\laptop\gw_analyze.py report logs
+\end{cmd}
+It reads every \f{result_*.json} the commands above wrote and makes:
+\begin{itemize}
+\item \f{logs/gw_results.md}: one table per experiment (mean $\pm$ s.d. over the 3 runs), easy to read;
+\item \f{logs/gw_results.tex}: the same tables for the paper;
+\item \f{logs/fig_gw_poison.pdf} and \f{logs/fig_gw_freeze.pdf}: the poisoning and freeze graphs, in the paper's style.
+\end{itemize}
+\textbf{Keep the whole \f{logs} folder} (ma'am: reviewers may ask for the board logs). Zip it and send it to Rishit; the numbers go into the paper from these files only.
+
+\section{Troubleshooting}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}X@{}}
+\toprule
+Problem & Fix \\
+\midrule
+No \f{DEV} lines & Boards are not on the ESP32's Wi-Fi: check the name and password in \f{foa_config.h} and \f{gw_secrets.h}; reset the ESP32 and then the boards within 2 minutes. \\
+Only two \f{DEV} lines & One board joined after the 2-minute enrolment. Reset the ESP32 and start again. \\
+\f{ping 192.168.1.100} fails & The laptop is not on the ESP32 network or has no manual IP (Section 4.7). \\
+\f{collector.py}: access denied on COM port & Close the Arduino IDE or any other program using that port. \\
+False alarms above 10\% for every rule before any attack & The keep-alives were not running from the start; restart the run with window 2 started straight after the resets. \\
+\f{gw_analyze}: no GW lines & The run stopped before \f{PHASE,learning}, or you gave it board A's log instead of the gateway's. \\
+\f{gw_analyze poison}: no ATK lines & Board A has the normal build, or \f{COMA} was not passed to \f{collector.py}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Checklist}
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Run & Board A build & Experiments & Time & Done (run 1, 2, 3) \\
+\midrule
+A & normal & 1 detection, 4 no attack, 5 time per cycle & 50 min & $\square$ $\square$ $\square$ \\
+B & normal & 3 freeze & 55 min & $\square$ $\square$ $\square$ \\
+C & attack (after one pilot) & 2 slow poisoning & 75 min & $\square$ $\square$ $\square$ \\
+Bench & ESP32 bench build only & 5 cost, 5/10/20 devices & 10 min & $\square$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+About 9 hours in total; runs can be spread over several days. Then \f{gw_analyze.py report logs} and send the \f{logs} folder.
+\end{document}

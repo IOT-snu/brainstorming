@@ -1,0 +1,50 @@
+# --- secrets (Wi-Fi credentials): never commit
+foa_secrets.h
+gw_secrets.h
+**/foa_secrets.h
+**/gw_secrets.h
+
+# --- private notes, editor and OS files (all hidden files and folders at the root except .gitignore)
+notes/private/
+/.*
+!/.gitignore
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- third-party repositories (no licence): read-only reference, never redistributed
+experiments/external/
+
+# --- datasets (download with experiments/foa/get_nbaiot.py and the CESNET/UNSW scripts)
+experiments/data/
+
+# --- large raw result pickles (regenerate with the scripts; CSV/TXT/JSON summaries are committed)
+*.pkl
+*.tmp
+firmware/vectors.bin
+
+# --- build outputs and host binaries
+firmware/host_test
+firmware/esp32_gateway/gw_replay
+firmware/esp32_gateway/gw_host_test
+firmware/footprint_baseline
+*.o
+*.aux
+*.log.tmp
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# --- course material, submission bundles and archives (not part of the research repository)
+/*.pdf
+/*.pptx
+/*.zip
+*.zip
+finalsubmission/
+CSD457_*
+Intro_*
+L2_*
+L4_*
+IoT_Introduction*
+research.jpeg

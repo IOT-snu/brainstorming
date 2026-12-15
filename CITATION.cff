@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "Fleet-Orthogonal Adaptation: Poison-Resilient Gateway Intrusion Detection for Drifting IoT"
+type: software
+authors:
+  - family-names: Kamboj
+    given-names: Rishit
+    affiliation: "Department of Computer Science and Engineering, Shiv Nadar University"
+  - family-names: Naik
+    given-names: Farhan
+    affiliation: "Department of Computer Science and Engineering, Shiv Nadar University"
+contact:
+  - family-names: Tapadar
+    given-names: Karnish Nasrin Ahmed
+    affiliation: "Shiv Nadar University (supervisor)"
+repository-code: "https://github.com/IOT-snu/brainstorming"
+date-released: 2026-12-15
+keywords:
+  - intrusion detection
+  - IoT
+  - data poisoning
+  - concept drift
+  - anomaly detection
+  - edge gateway
+  - ESP32
+abstract: >-
+  Fleet-Orthogonal Adaptation (FOA) lets per-device anomaly detectors on an IoT gateway follow benign
+  drift while bounding how far a slow poisoning attacker can move them: change that devices from other
+  vendors also see is applied, and the device-specific rest passes through budgets tethered to slowly
+  moving references, so attacker movement over any window is bounded whatever the device's age.

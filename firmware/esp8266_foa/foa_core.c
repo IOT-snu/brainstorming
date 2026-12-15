@@ -43,13 +43,43 @@ static void project_ball(float *v, float radius) {
 
 static float ramp_weight(float z, float z0, float z1) { return clampf((z - z0) / (z1 - z0), 0.0f, 1.0f); }
 
+/* v2 tether. follow: ref <- ref + shrink(x - ref, r), shrink(v, r) = v if ||v|| <= r else v * r/||v||. */
+static void follow(float *ref, const float *x, float r) {
+    float d[D];
+    for (int i = 0; i < D; i++) d[i] = x[i] - ref[i];
+    project_ball(d, r);
+    for (int i = 0; i < D; i++) ref[i] += d[i];
+}
+static float followf(float ref, float x, float r) { return ref + clampf(x - ref, -r, r); }
+
+/* Step `step` (in place) so that x + step lies in the ball of radius r around ref (unchanged if it does). */
+static void tether_ball(const float *x, float *step, const float *ref, float r) {
+    float v[D];
+    for (int i = 0; i < D; i++) v[i] = x[i] + step[i] - ref[i];
+    float n = sqrtf(dot(v, v));
+    if (n > r) { float k = r / n; for (int i = 0; i < D; i++) step[i] = ref[i] + v[i] * k - x[i]; }
+}
+/* Scalar version: x + step clipped to [ref - h, ref + h] (step unchanged if inside). */
+static float tether_interval(float x, float step, float ref, float h) {
+    float y = x + step;
+    if (y >= ref - h && y <= ref + h) return step;
+    return clampf(y, ref - h, ref + h) - x;
+}
+
 /* ------------------------------------------------------------------ detector */
 void foa_default_params(foa_params_t *p) {
-    p->B0 = 0.1f; p->B = 0.005f; p->B0s = 0.1f; p->Bs = 0.001f;
+    p->B0 = 0.3f; p->B = 0.005f; p->B0s = 0.1f; p->Bs = 0.001f;
     p->B0c = 0.75f; p->Bc = 0.06f; p->B0cs = 0.7f; p->Bcs = 0.02f;
     p->alpha = 0.2f; p->z0 = 2.0f; p->z1 = 4.0f;
     p->s_floor = 0.0f;
+    p->lam_max = 10.0f;                          /* v2: agreement up to 10 (1 in v1) */
     p->k_min = 2; p->lam_gate = 1; p->signif = 1; p->common_budget = 1; p->robust_lam = 1;
+    p->tether = 1;
+    p->cs_grow = 0;                              /* v2: common channel never widens the spread */
+}
+
+int foa_peer_counts(uint16_t n_core, int batch) {
+    return n_core >= FOA_ABSTAIN_MIN && 10 * (int)n_core >= batch;      /* n_core >= max(5, 0.1 * batch) */
 }
 
 void foa_state_init(foa_state_t *st) { memset(st, 0, sizeof *st); }
@@ -211,6 +241,12 @@ void foa_step(foa_state_t *st, const foa_params_t *p, float rho, uint32_t tj, co
     const float al = p->alpha;
     float a[D] = {0}, a_s = 0.0f, lam = 0.0f, w = 0.0f, ws = 0.0f;
     if (K > FOA_MAX_PEERS) K = FOA_MAX_PEERS;
+    if (p->tether) {                             /* v2: references follow each channel at most `rate` per cycle */
+        follow(st->Rref, st->R, p->B * rho);
+        st->Rsref = followf(st->Rsref, st->Rs, p->Bs);
+        follow(st->Cref, st->C, p->Bc * rho);
+        st->Csref = followf(st->Csref, st->Cs, p->Bcs);
+    }
     if (K >= p->k_min) {
         float m[D], tmp[FOA_MAX_PEERS];
         foa_geometric_median(peer_dmu, K, 10, m);
@@ -238,13 +274,17 @@ void foa_step(foa_state_t *st, const foa_params_t *p, float rho, uint32_t tj, co
         float nm2 = dot(st->m_ema, st->m_ema), lam_s = 0.0f;
         if (nm2 > 0.0f) {
             if (!p->lam_gate) lam = 1.0f;
-            else if (p->robust_lam) lam = clampf(st->pa_ema / sqrtf(nm2), 0.0f, 1.0f);
+            else if (p->robust_lam) lam = clampf(st->pa_ema / sqrtf(nm2), 0.0f, p->lam_max);
             else lam = clampf(dot(st->p_ema, st->m_ema) / nm2, 0.0f, 1.0f);
         }
         if (st->ms_ema != 0.0f) lam_s = p->lam_gate ? clampf(st->ps_ema / st->ms_ema, 0.0f, 1.0f) : 1.0f;
         for (int i = 0; i < D; i++) a[i] = w * lam * st->m_ema[i];
         a_s = ws * lam_s * st->ms_ema;
-        if (p->common_budget) {
+        if (!p->cs_grow && a_s > 0.0f) a_s = 0.0f;   /* common channel never widens the spread */
+        if (p->common_budget && p->tether) {
+            tether_ball(st->C, a, st->Cref, p->B0c * rho);
+            a_s = tether_interval(st->Cs, a_s, st->Csref, p->B0cs);
+        } else if (p->common_budget) {
             float v[D];
             for (int i = 0; i < D; i++) v[i] = st->C[i] + a[i];
             project_ball(v, (p->B0c + p->Bc * (float)tj) * rho);
@@ -253,12 +293,23 @@ void foa_step(foa_state_t *st, const foa_params_t *p, float rho, uint32_t tj, co
             a_s = clampf(st->Cs + a_s, -lim, lim) - st->Cs;
         }
     }
-    float v[D], r_app[D];
-    for (int i = 0; i < D; i++) v[i] = st->R[i] + (own->dmu[i] - a[i]);
-    project_ball(v, (p->B0 + p->B * (float)tj) * rho);
-    for (int i = 0; i < D; i++) r_app[i] = v[i] - st->R[i];
-    float lim = p->B0s + p->Bs * (float)tj;
-    float r_s_app = clampf(st->Rs + (own->dls - a_s), -lim, lim) - st->Rs;
+    float r_app[D], r_s_app;
+    if (p->tether) {
+        for (int i = 0; i < D; i++) r_app[i] = own->dmu[i] - a[i];
+        tether_ball(st->R, r_app, st->Rref, p->B0 * rho);
+        r_s_app = tether_interval(st->Rs, own->dls - a_s, st->Rsref, p->B0s);
+    } else {
+        float v[D];
+        for (int i = 0; i < D; i++) v[i] = st->R[i] + (own->dmu[i] - a[i]);
+        project_ball(v, (p->B0 + p->B * (float)tj) * rho);
+        for (int i = 0; i < D; i++) r_app[i] = v[i] - st->R[i];
+        float lim = p->B0s + p->Bs * (float)tj;
+        r_s_app = clampf(st->Rs + (own->dls - a_s), -lim, lim) - st->Rs;
+    }
+    /* Coverage floor. It only cancels this cycle's shrinking (moves the log-spread increments toward 0),
+       so it can never inflate the spread beyond calibration and cannot help an attacker. With the tether,
+       the previous Rs (Cs) lies inside the new interval (the reference only moves toward it), so the
+       floored value stays inside too; were it ever pushed outside, the floor wins (no re-projection). */
     if (p->s_floor > 0.0f) {                     /* cancel shrinking below the floor, residual first */
         float deficit = logf(p->s_floor) - (st->Cs + st->Rs + a_s + r_s_app);
         if (deficit > 0.0f) {

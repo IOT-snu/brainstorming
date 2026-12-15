@@ -1,0 +1,73 @@
+E11m: 5/315 tasks, 12s
+E11m: 10/315 tasks, 20s
+E11m: 15/315 tasks, 25s
+E11m: 20/315 tasks, 37s
+E11m: 25/315 tasks, 49s
+E11m: 30/315 tasks, 66s
+E11m: 35/315 tasks, 71s
+E11m: 40/315 tasks, 86s
+E11m: 45/315 tasks, 102s
+E11m: 50/315 tasks, 114s
+E11m: 55/315 tasks, 129s
+E11m: 60/315 tasks, 142s
+E11m: 65/315 tasks, 156s
+E11m: 70/315 tasks, 160s
+E11m: 75/315 tasks, 175s
+E11m: 80/315 tasks, 188s
+E11m: 85/315 tasks, 200s
+E11m: 90/315 tasks, 207s
+E11m: 95/315 tasks, 220s
+E11m: 100/315 tasks, 229s
+E11m: 105/315 tasks, 239s
+E11m: 110/315 tasks, 251s
+E11m: 115/315 tasks, 262s
+E11m: 120/315 tasks, 275s
+E11m: 125/315 tasks, 284s
+E11m: 130/315 tasks, 293s
+E11m: 135/315 tasks, 304s
+E11m: 140/315 tasks, 315s
+E11m: 145/315 tasks, 328s
+E11m: 150/315 tasks, 339s
+E11m: 155/315 tasks, 349s
+E11m: 160/315 tasks, 352s
+E11m: 165/315 tasks, 362s
+E11m: 170/315 tasks, 373s
+E11m: 175/315 tasks, 384s
+E11m: 180/315 tasks, 396s
+E11m: 185/315 tasks, 406s
+E11m: 190/315 tasks, 418s
+E11m: 195/315 tasks, 432s
+E11m: 200/315 tasks, 443s
+E11m: 205/315 tasks, 455s
+E11m: 210/315 tasks, 468s
+E11m: 215/315 tasks, 479s
+E11m: 220/315 tasks, 483s
+E11m: 225/315 tasks, 497s
+E11m: 230/315 tasks, 508s
+E11m: 235/315 tasks, 519s
+E11m: 240/315 tasks, 525s
+E11m: 245/315 tasks, 539s
+E11m: 250/315 tasks, 545s
+E11m: 255/315 tasks, 553s
+E11m: 260/315 tasks, 567s
+E11m: 265/315 tasks, 570s
+E11m: 270/315 tasks, 576s
+E11m: 275/315 tasks, 579s
+E11m: 280/315 tasks, 581s
+E11m: 285/315 tasks, 582s
+E11m: 290/315 tasks, 583s
+E11m: 295/315 tasks, 584s
+E11m: 300/315 tasks, 585s
+E11m: 305/315 tasks, 587s
+E11m: 310/315 tasks, 588s
+E11m: 315/315 tasks, 598s
+E11m: 6375 rows, institutions ['53', '48', '49', '1', '0', '61', '2', '56', '55']
+Fleet false alarms (%, no attacker, whole period) | victims compromised (%, attack-attributable)
+rule              53          48          49           1           0          61           2          56          55         all
+static     2.4|  n/a   3.2|  n/a   5.8|  n/a   4.0|  n/a   6.6|  n/a   4.9|  n/a   6.9|  n/a   7.9|  n/a   1.4|  n/a   4.8|  n/a
+naive      1.6| 95.8   1.0| 91.7   4.4| 95.0   1.0|100.0   1.9| 95.5   1.0|100.0   1.6| 92.5   0.9|100.0   1.0| 95.8   1.6| 96.1
+auto       2.1| 16.7   2.7|  2.5   5.1| 10.0   3.6|  5.0   5.7| 16.4   4.6|  0.8   5.4| 12.5   2.9| 15.0   1.6|  4.2   3.7|  9.1
+frozen     2.1|  0.0   2.7|  0.0   5.1|  0.0   3.7|  0.0   5.8|  0.0   4.6|  0.0   5.6|  0.0   3.9|  0.0   1.6|  0.0   3.9|  0.0
+kl         2.4| 12.5   2.8|  2.5   5.6| 10.0   4.3|  5.0   5.9| 10.0   3.8|  0.8   6.0| 12.5   4.9| 15.0   1.6|  4.2   4.1|  7.9
+or         2.2| 15.0   2.8|  3.3   5.2| 10.0   3.8|  5.0   5.8|  9.1   3.7|  0.0   5.4| 11.7   3.6| 15.0   1.6|  4.2   3.8|  8.0
+foa        2.3|  0.0   3.1|  0.0   5.3|  0.0   3.7|  0.0   6.0|  0.0   5.4|  0.0   6.3|  0.0   4.7|  0.0   1.7|  0.0   4.3|  0.0

@@ -1,0 +1,9 @@
+E3 rerun with CIoTA (same-model voting) and the lone device (auto), coverage floor for both, held-out seeds 2-11, 840 runs each. Compromised %.
+Run: cd experiments/foa && FOA_FLOOR=1 python3 run_ciota_e3.py results_floor/E3_ciota.pkl
+
+mode    boundary  core  mimicry   All
+policy                               
+auto        75.4  36.8     17.1  43.1
+ciota       75.4  36.8     17.1  43.1
+All         75.4  36.8     17.1  43.1
+fpr strong drift tail {'auto': 0.4, 'ciota': 0.4}

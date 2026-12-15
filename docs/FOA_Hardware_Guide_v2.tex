@@ -1,0 +1,230 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amssymb,lmodern,microtype,xcolor,booktabs,array,enumitem,tikz,fancyvrb,tabularx,hyperref}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\definecolor{foablue}{HTML}{2A78D6}\definecolor{atkred}{HTML}{E34948}\definecolor{ok}{HTML}{1BAF7A}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+\newenvironment{cmd}{\VerbatimEnvironment\begin{Verbatim}[frame=single,framerule=0.4pt,rulecolor=\color{black!30},fontsize=\small,formatcom=\color{black!85}]}{\end{Verbatim}}
+\newcommand{\note}[1]{\par\noindent\colorbox{black!5}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par}
+\newcommand{\warn}[1]{\par\noindent\colorbox{atkred!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Careful:} #1}}\par}
+
+\title{\textbf{FOA gateway testbed v2: hardware guide (Windows)}\\[2pt]\large One ESP32 gateway, five ESP8266 boards, one laptop. One command per run.}
+\author{Group G-04}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-8mm}
+\tableofcontents
+
+\section{What changed from the first guide, and why}
+The first runs (December 12 to 14) found real problems; all are fixed in this version:
+\begin{itemize}
+\item \textbf{Five boards (node 0 to 4), not three.} With three, each board has only two peers and one stuck board dragged the other two (freeze run 2). Get one more ESP8266 from the IoT lab (five is even better).
+\item \textbf{Realistic telemetry.} Every board now sends JSON of varying length at its own rate (200, 250, 300, 350, 400 ms for nodes 0 to 4). Fixed-size packets made the detectors alarm on any tiny change.
+\item \textbf{20-minute calibration} on the gateway (was 2 minutes), so clean false alarms are near 1\%. Learning now starts about \textbf{33 minutes} after the gateway resets.
+\item \textbf{Six rules on the gateway}, side by side on the same traffic: \f{static}, \f{auto} (RTTAD-style, no peers), \f{gate} (alarm-rate switch-off, now relative to each board's own clean rate), \f{foa} (FOA v2, peers), \f{lone} (FOA without peers), \f{foav1} (the old FOA).
+\item \textbf{The gateway logs every packet} (\f{P} and \f{S} lines, 921600 baud), so each run can be replayed offline: the attacker-free twin for the freeze test and the probes for the poisoning test are computed from the log, not sent live.
+\item \textbf{Boards are numbered by their node id} (the number they were flashed with), not by the order they join.
+\item \textbf{One command per run} (\f{gw_experiment.py}) does every timing, so nothing is started late or twice.
+\end{itemize}
+
+\section{Circuit}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\small,
+  box/.style={draw=black!50, rounded corners=3pt, fill=white, align=center, minimum height=1cm, inner sep=4pt, line width=0.6pt},
+  gw/.style={box, draw=foablue, fill=foablue!7, line width=0.9pt},
+  atk/.style={box, draw=atkred, fill=atkred!6, line width=0.9pt},
+  usb/.style={line width=1.2pt, draw=black!70},
+  wifi/.style={line width=0.8pt, draw=foablue, dashed, {Stealth[length=4pt]}-{Stealth[length=4pt]}}]
+\node[box, minimum width=4.2cm, minimum height=2.1cm] (lap) at (0,0) {\textbf{Laptop (Windows)}\\runs \f{gw_experiment.py}\\Wi-Fi joined to the ESP32\\static IP \f{192.168.1.200}};
+\node[gw, minimum width=4.2cm, minimum height=2.1cm] (esp32) at (7.2,0) {\textbf{ESP32 = gateway}\\Wi-Fi access point\\IP \f{192.168.1.100}\\USB: \f{COM9}};
+\node[atk, minimum width=2.9cm] (b0) at (1.6,-4.2) {\textbf{Node 0 (A)}\\victim; attack build\\only for poison runs};
+\node[box, minimum width=2.9cm] (b1) at (5.0,-4.2) {\textbf{Node 1 (B)}\\normal build};
+\node[box, minimum width=2.9cm] (b2) at (8.4,-4.2) {\textbf{Node 2 (C)}\\normal build};
+\node[box, minimum width=2.9cm] (b3) at (11.8,-4.2) {\textbf{Node 3 (D)}\\normal build};
+\draw[usb] (lap.east) -- node[above]{USB cable} node[below, font=\scriptsize]{gateway log} (esp32.west);
+\draw[usb] (lap.south) -- (0,-4.2) -- (b0.west);
+\node[font=\scriptsize, align=right, anchor=east] at (-0.1,-2.6) {USB cable 2:\\node 0's log\\(\f{COM10})};
+\foreach \b in {b0,b1,b2,b3} \draw[wifi] (esp32.south) -- (\b.north);
+\draw[wifi] (lap.north) to[bend left=18] node[above, font=\scriptsize]{Wi-Fi: keep-alives, drift, decoys, floods} (esp32.north);
+\node[font=\scriptsize, text=black!60] at (10.1,-5.5) {nodes 1 to 3: USB power only};
+\end{tikzpicture}
+\end{center}
+\textbf{Wiring on each ESP8266 board (already on your boards; all optional for these tests).} The gateway experiments need only USB power. If a board has the extras, they are detected at boot (the board's \f{BOOT} line shows \f{oled=1}, \f{ina226=1}, \f{dht22=1}):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Part & ESP8266 (NodeMCU) pin & Notes \\
+\midrule
+SSD1306 OLED (I2C, 0x3C) & SDA = D2 (GPIO4), SCL = D1 (GPIO5), VCC 3V3, GND & live status screen \\
+INA226 power monitor (I2C) & same I2C bus D2/D1, VCC 3V3, GND & address 0x40 to 0x4F, auto-detected \\
+DHT22 temperature sensor & data = D5 (GPIO14), VCC 3V3, GND & dummy values if absent \\
+Red LED & D6 (GPIO12) $\rightarrow$ 220\,$\Omega$ $\rightarrow$ GND & on while the board alarms \\
+Green LED & D7 (GPIO13) $\rightarrow$ 220\,$\Omega$ $\rightarrow$ GND & on otherwise \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Label every board with its node number and keep the labels: the gateway now uses the node number.
+
+\section{One-time setup}
+\subsection{Tools}
+\begin{cmd}
+winget install Python.Python.3.12
+python -m pip install pyserial numpy matplotlib
+\end{cmd}
+Arduino CLI is already installed (\f{C:/Program Files/Arduino CLI}). Optional, for the offline replay on Windows, a C compiler (\f{gcc}):\\ \f{winget install BrechtSanders.WinLibs.POSIX.UCRT}. Without it the run still works; the replay steps are then done on Rishit's Mac from the logs.
+
+\subsection{Get the files}
+\begin{enumerate}
+\item Unzip \f{FOA_kit_v2.zip} over \f{C:/brainstorming} (it replaces \f{firmware} and \f{docs}).
+\item \f{FOA_kit_v2_update2.zip}: unzip it over the same folder and let it overwrite. Its 8 firmware files are the final FOA v2 (skip update 1).
+\end{enumerate}
+Then, in PowerShell:
+\begin{cmd}
+cd C:\brainstorming
+$ac = "C:\Program Files\Arduino CLI\arduino-cli.exe"
+cd firmware\esp8266_foa
+copy foa_secrets.example.h foa_secrets.h
+cd ..\..
+\end{cmd}
+Put the ESP32's Wi-Fi name and password into \f{foa_secrets.h} (the same as in \f{gw_secrets.h}, in the gateway folder). Both files are git-ignored; never send or commit them. \f{foa_config.h} keeps its placeholders now.
+
+\subsection{Flash the five boards (normal build), one at a time on COM10}
+\begin{cmd}
+& $ac compile --clean --fqbn esp8266:esp8266:nodemcuv2 `
+    --build-property "build.extra_flags=-DNODE_ID=0" firmware\esp8266_foa
+& $ac upload --fqbn esp8266:esp8266:nodemcuv2 -p COM10 firmware\esp8266_foa
+\end{cmd}
+Repeat with \f{NODE_ID=1}, \f{2}, \f{3}, \f{4} for the other boards, labelling each. Check one with \f{& $ac monitor -p COM10 -c baudrate=115200}: after RST the \f{BOOT} line starts with its node number, and a \f{TX} line shows its telemetry period.
+
+\subsection{Flash the gateway}
+\begin{cmd}
+& $ac compile --clean --fqbn esp32:esp32:esp32 firmware\esp32_gateway
+& $ac upload --fqbn esp32:esp32:esp32 -p COM9 firmware\esp32_gateway
+\end{cmd}
+
+\subsection{Laptop network}
+As before: join the ESP32's Wi-Fi, manual IPv4 \f{192.168.1.200}, mask \f{255.255.255.0}, gateway \f{192.168.1.100}; check \f{ping 192.168.1.100}.
+
+\section{How a run works}
+Every run is one command. It opens the gateway's port (and node 0's for poison runs), starts logging, \textbf{resets the gateway itself}, then prints a deadline: \textbf{press RST on all five boards before it}. It waits until all five boards have enrolled (\f{DEV,0} to \f{DEV,4}) and stops with a clear message if one is missing. Then it sends the keep-alives, waits for learning (about 33 minutes), runs the drift and the attack at fixed times, stops on its own and analyses the run. Logs go to \f{logs/<kind>_b<block>/}.
+\begin{itemize}
+\item Do not touch the laptop's Wi-Fi or USB cables during a run, and keep the laptop from sleeping (Settings, Power: never sleep when plugged in).
+\item Close the Arduino serial monitor before a run (it would hold the COM port).
+\item Rehearse any command without hardware by adding \texttt{-\kern0pt-simulate}.
+\item If a run fails, repeat the same command with \texttt{-\kern0pt-retry 2} (a new folder; old folders are never reused).
+\end{itemize}
+
+\section{Ma'am's five experiments and the command for each}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Experiment (3 runs each) & Command (\f{gw_experiment.py}) & Notes \\
+\midrule
+1. Detection & \f{detect_graded} & five floods of growing size on node 0; about 1 h 35 \\
+2. Slow poisoning from the victim board & \f{poison} & node 0 flashed with the attack build; about 2 h 35 \\
+3. Freeze & \f{freeze_shaped} & compared with \f{drift_control} of the same block \\
+4. No attack, with and without peers & \f{drift_control} & \f{foa} (peers) against \f{lone} and \f{auto} (no peers) \\
+5. Cost on the ESP32, 5, 10, 20 dummy devices & \f{bench} & bench gateway build; prints 3, 5, 10 and 20 devices; 10 min \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Run each with \texttt{-\kern0pt-block 1}, \texttt{-\kern0pt-block 2} and \texttt{-\kern0pt-block 3}. The old-device poisoning arm (Section 6.2) is extra, for the paper.
+
+\section{The runs}
+Always start a session with the preflight (4 minutes): it checks that every board sends, that telemetry sizes vary and that keep-alives arrive.
+\begin{cmd}
+python firmware\laptop\gw_experiment.py preflight --block 1 --gw-port COM9 --boards 5
+\end{cmd}
+
+\subsection{Priority 1: drift control, freeze and poisoning (3 blocks)}
+\begin{cmd}
+python firmware\laptop\gw_experiment.py drift_control --block 1 --gw-port COM9 --boards 5
+python firmware\laptop\gw_experiment.py freeze_shaped --block 1 --gw-port COM9 --boards 5
+\end{cmd}
+\textbf{drift\_control} (about 1 h 55): gentle shared drift, no attack. It is experiment 4 (false alarms with peers, \f{foa}, against without peers, \f{lone} and \f{auto}) and the control for the freeze run of the same block. \textbf{freeze\_shaped} (about 1 h 55): the same drift plus decoys on node 0 for 9 minutes; experiment 3.
+
+\textbf{Poisoning (experiment 2).} Reflash node 0 with the attack build, keep it on COM10, run, then flash the normal build back:
+\begin{cmd}
+& $ac compile --clean --fqbn esp8266:esp8266:nodemcuv2 `
+    --build-property "build.extra_flags=-DNODE_ID=0 -DATTACK_BOARD=1" firmware\esp8266_foa
+& $ac upload --fqbn esp8266:esp8266:nodemcuv2 -p COM10 firmware\esp8266_foa
+python firmware\laptop\gw_experiment.py poison --block 1 --gw-port COM9 --board-port COM10 --boards 5
+\end{cmd}
+About 2 h 35. Node 0 behaves normally for 50 minutes after it boots, then makes its own telemetry grow by 200 bytes over 40 minutes and holds it for an hour. The laptop sends no attack.
+
+Do all three runs for blocks 1, 2 and 3 (change \texttt{-\kern0pt-block}). Total about 19 hours.
+
+\subsection{Priority 2: the old-device poisoning arm (3 runs)}
+The same attack started later, when the detectors have been learning for longer (this tests the fix in FOA v2):
+\begin{cmd}
+& $ac compile --clean --fqbn esp8266:esp8266:nodemcuv2 `
+    --build-property "build.extra_flags=-DNODE_ID=0 -DATTACK_BOARD=1 -DATK_START_S=6600" `
+    firmware\esp8266_foa
+& $ac upload --fqbn esp8266:esp8266:nodemcuv2 -p COM10 firmware\esp8266_foa
+python firmware\laptop\gw_experiment.py poison --block 1 --gw-port COM9 --board-port COM10 --arm old --boards 5
+\end{cmd}
+About 3 h 35 each.
+
+\subsection{Priority 3: cost benchmark (3 times, 10 minutes each)}
+\begin{cmd}
+& $ac compile --clean --fqbn esp32:esp32:esp32 `
+    --build-property "build.extra_flags=-DGW_BENCH=1 -DGW_MAX_DEV=20" firmware\esp32_gateway
+& $ac upload --fqbn esp32:esp32:esp32 -p COM9 firmware\esp32_gateway
+python firmware\laptop\gw_experiment.py bench --block 1 --gw-port COM9
+python firmware\laptop\gw_experiment.py bench --block 2 --gw-port COM9
+python firmware\laptop\gw_experiment.py bench --block 3 --gw-port COM9
+\end{cmd}
+Then flash the normal gateway build back (section 3.4).
+
+\subsection{Detection (experiment 1, 3 blocks) and, if time, blinding}
+\begin{cmd}
+python firmware\laptop\gw_experiment.py detect_graded --block 1 --gw-port COM9 --boards 5
+python firmware\laptop\gw_experiment.py freeze_blind --block 1 --gw-port COM9 --boards 5
+\end{cmd}
+\f{detect_graded} is required (experiment 1): run it for blocks 1, 2 and 3. \f{freeze_blind} is optional.
+\f{freeze_blind} uses very loud decoys (reported separately: they blind every rule, the static detector included). \f{detect_graded} sends five floods of growing size and waits for recovery between them (1.5 to 2.5 h).
+
+\section{After the runs}
+\begin{cmd}
+python firmware\laptop\gw_analyze.py report logs
+\end{cmd}
+Zip the whole \f{logs} folder and send it after every session (even half-finished), so the results can be checked early. Never delete a run folder: ma'am wants every log kept.
+
+\section{Troubleshooting}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Message or problem & Fix \\
+\midrule
+``board N did not enrol'' & That board is off, not reset in time, or has the wrong Wi-Fi password in \f{foa_secrets.h}. Fix, then \texttt{-\kern0pt-retry 2}. \\
+COM port busy or access denied & Close the Arduino monitor or any other program on that port. \\
+\f{DROP} warning & The serial link lost lines; tell Rishit and keep the run. \\
+``ATKCFG does not match --arm'' & Node 0 has the wrong build for this arm; reflash it. \\
+Replay skipped (no gcc) & Fine; send the logs and the replay is done on the Mac. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Checklist}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Run & Node 0 build & Time & Blocks 1, 2, 3 \\
+\midrule
+preflight & normal & 4 min & every session \\
+drift\_control & normal & 1 h 55 & $\square$ $\square$ $\square$ \\
+freeze\_shaped & normal & 1 h 55 & $\square$ $\square$ $\square$ \\
+poison (young) & attack & 2 h 35 & $\square$ $\square$ $\square$ \\
+poison (old) & attack, \f{ATK_START_S=6600} & 3 h 35 & $\square$ $\square$ $\square$ \\
+bench & gateway bench build & 10 min & $\square$ $\square$ $\square$ \\
+detect\_graded & normal & 1 h 35 & $\square$ $\square$ $\square$ \\
+freeze\_blind & normal & 1 h 55 & optional \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}

@@ -7,7 +7,8 @@ import json, os, pickle, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RES = os.path.join(HERE, "..", "experiments", "foa", "results")
+RES = os.environ.get("FOA_RESULTS", os.path.join(HERE, "..", "experiments", "foa", "results"))
+OUT = os.environ.get("NUMBERS_OUT", HERE)          # where numbers.tex and tables.tex go
 
 
 def load(n):
@@ -67,7 +68,8 @@ if E3:
     M["FOACoreHigh"] = pct(comp("foa", mode="core", p=0.4), 0)
     M["FOAMimicHigh"] = pct(comp("foa", mode="mimicry", p=0.4), 0)
     M["BoundViolations"] = str(sum(int(r.get("bound_violations") or 0) for r in E3))
-    M["NRunsEThree"] = f"{len(E3):,}".replace(",", "{,}")
+    MAIN3 = ("naive", "auto", "clip", "frozen", "kl", "or", "toa", "foa")      # main grid; ablation and new-baseline rows are extra
+    M["NRunsEThree"] = f"{len([r for r in E3 if r.get('policy') in MAIN3]):,}".replace(",", "{,}")
     tt = lambda p: [r["ttc_attr"][0] for r in sel(E3, policy=p) if r["ttc_attr"][0] is not None]
     M["FOAMedTTC"] = f"{np.median(tt('foa')) - 40:.0f}" if tt("foa") else "n/a"
     M["AutoMedTTC"] = f"{np.median(tt('auto')) - 40:.0f}" if tt("auto") else "n/a"
@@ -137,7 +139,12 @@ if E7:
         c = mean(sel(E7, kind="safety", drift="strong", policy=p), "compromised_attr")
         l = mean(sel(E7, kind="liveness", policy=p), "fpr_v_after")
         rows.append(f"{name} & " + ("n/a" if not np.isfinite(c) else f"{100 * c:.0f}") + f" & {100 * l:.0f} \\\\")
-    M["SweepSafeMaxB"] = "0.005"
+    safe = None                       # largest slope such that no smaller or equal slope lost a victim
+    for b in bs:
+        if mean(sel(E7, kind="safety", drift="strong", policy=f"foa_B{b}"), "compromised_attr") > 0:
+            break
+        safe = b
+    M["SweepSafeMaxB"] = "none" if safe is None else f"{safe:g}"
     M["SweepIdioLow"] = pct(mean(sel(E7, kind="liveness", policy="foa_B0.00125"), "fpr_v_after"), 0)
     M["SweepIdioHigh"] = pct(mean(sel(E7, kind="liveness", policy="foa_B0.02"), "fpr_v_after"), 0)
     M["SweepCompHigh"] = pct(mean(sel(E7, kind="safety", drift="strong", policy="foa_B0.04"), "compromised_attr"), 0)
@@ -207,18 +214,55 @@ if os.path.exists(_p):
     T.append(("tab:floor", "The coverage floor on held-out seeds 2 to 11: false alarms (\\%) after moderate, strong and device-only drift, and victims compromised (\\%) without drift, by the boundary attacker under strong drift, and by all attackers under strong drift.",
               "lrrrrrr", "Rule & Mod. & Strong & Own & None & Bound. & All", rows))
 
-with open(os.path.join(HERE, "numbers.tex"), "w") as fh:
+
+# ---- FOA v2: device age (E19) and the ablations v1 (budgets grow with age) and lambda <= 1
+E19 = load("E19")
+if E19:
+    def age(pol, d, a, key="compromised_attr"):
+        return mean(sel(E19, policy=pol, drift=d, age=a), key)
+    def ttc(pol, d, a):
+        v = [r["ttc_attr"][0] - a for r in sel(E19, policy=pol, drift=d, age=a) if r["ttc_attr"][0] is not None]
+        return f"{np.median(v):.0f}" if v else "none"
+    for p, k in [("foa", "FOA"), ("foa_v1", "VOne"), ("foa_lam1", "LamOne"), ("auto", "Auto"), ("kl", "KL"), ("frozen", "Frozen")]:
+        for d, dk in [("none", "None"), ("strong", "Strong")]:
+            for a, ak in [(40, "Young"), (440, "Old")]:
+                M[f"Age{k}Comp{dk}{ak}"] = pct(age(p, d, a))
+                M[f"Age{k}FPR{dk}{ak}"] = pct(age(p, d, a, "fpr_v_att"))
+                M[f"Age{k}TTC{dk}{ak}"] = ttc(p, d, a)
+RES_V1 = os.environ.get("FOA_RESULTS_V1", os.path.join(HERE, "..", "experiments", "foa", "results_floor_v1"))
+def load_v1(n):      # v1 held-out results (archived before the v2 rerun): their 'foa' rows are FOA v1
+    p = os.path.join(RES_V1, n + ".pkl")
+    return [dict(r, policy="foa_v1") for r, _ in pickle.load(open(p, "rb")) if r.get("policy") == "foa"] if os.path.exists(p) else []
+for name, R in [("E3", E3), ("E16", load("E16")), ("E1", E1)]:
+    if not R:
+        continue
+    R = R + load_v1(name)
+    for p, k in [("foa", "FOA"), ("foa_v1", "VOne"), ("foa_lam1", "LamOne")]:
+        if name == "E1":
+            M[f"AblIdio{k}FPR"] = pct(mean(sel(R, scenario="idio", policy=p), "fpr_v_after"))
+            M[f"AblBoth{k}FPR"] = pct(mean(sel(R, scenario="both", policy=p), "fpr_v_after"))
+            M[f"AblStrong{k}FPR"] = pct(mean(sel(R, scenario="common_strong", policy=p), "fpr_fleet_after"))
+        else:
+            w = {"E3": "Three", "E16": "Sixteen"}[name]          # LaTeX macro names cannot contain digits
+            M[f"Abl{w}{k}Comp"] = pct(mean(sel(R, policy=p), "compromised_attr"))
+            M[f"Abl{w}{k}FPR"] = pct(mean(sel(R, policy=p), "fpr_fleet_after"))
+            M[f"Abl{w}{k}VFPR"] = pct(mean(sel(R, policy=p), "fpr_v_after"))
+if E10:
+    for p, k in [("foa", "FOA"), ("foa_lam1", "LamOne"), ("auto", "Auto"), ("kl", "KL"), ("frozen", "Frozen")]:
+        M[f"FourFPRAtt{k}"] = pct(mean(sel(E10, policy=p, victim=lambda v: v is not None and v >= 0), "fpr_fleet_after"))
+
+with open(os.path.join(OUT, "numbers.tex"), "w") as fh:
     fh.write("% Generated by make_numbers.py from experiments/foa/results. Do not edit.\n")
     for k, v in sorted(M.items()):
         fh.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
-with open(os.path.join(HERE, "tables.tex"), "w") as fh:
+with open(os.path.join(OUT, "tables.tex"), "w") as fh:
     fh.write("% Generated by make_numbers.py. Do not edit.\n")
     floor = [x for x in T if x[0] == "tab:floor"]
     T = [x for x in T if x[0] != "tab:floor"]
     for label, cap, cols, head, rows in T:
         fh.write(f"\\begin{{table}}[t]\n\\centering\n\\caption{{{cap}}}\n\\label{{{label}}}\n\\small\n\\setlength{{\\tabcolsep}}{{4pt}}\n")
         fh.write(f"\\begin{{tabular}}{{@{{}}{cols}@{{}}}}\n\\toprule\n{head} \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\n")
-with open(os.path.join(HERE, "table_floor.tex"), "w") as fh:
+with open(os.path.join(OUT, "table_floor.tex"), "w") as fh:
     for label, cap, cols, head, rows in floor:
         fh.write(f"\\begin{{table}}[t]\n\\centering\n\\caption{{{cap}}}\n\\label{{{label}}}\n\\small\n\\setlength{{\\tabcolsep}}{{3pt}}\n")
         fh.write(f"\\begin{{tabular}}{{@{{}}{cols}@{{}}}}\n\\toprule\n{head} \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")

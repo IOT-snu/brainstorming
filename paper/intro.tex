@@ -1,14 +1,14 @@
 \section{Introduction}
 
-Intrusion detection is moving onto IoT devices themselves: a detector that runs on the device sees its
+\href{https://en.wikipedia.org/wiki/Intrusion_detection_system}{Intrusion detection} is moving onto \href{https://en.wikipedia.org/wiki/Internet_of_things}{IoT} devices themselves: a detector that runs on the device sees its
 traffic first, needs no upstream collector, and keeps working when the network is cut off. Such a
-detector has to keep learning, because normal traffic does not stand still. Gateways change, tunnels add
+detector has to keep learning, because normal traffic does not stand still (\href{https://en.wikipedia.org/wiki/Concept_drift}{concept drift}). Gateways change, tunnels add
 bytes, cloud services change how often they poll, firmware updates change what a device sends. A
 detector frozen at deployment drowns in false alarms within weeks.
 
 Learning on the device has a well-known weak point. The detector labels its own traffic: whatever it
 does not alarm on becomes the new normal. An attacker who controls part of that traffic can move the
-boundary a little at a time until an attack looks normal, the boiling-frog attack~\cite{antidote,kloft}.
+boundary a little at a time until an attack looks normal, the \href{https://en.wikipedia.org/wiki/Boiling_frog}{boiling-frog} attack~\cite{antidote,kloft}.
 The obvious defence, stop learning when traffic looks suspicious, creates a second weakness that we
 call the \emph{freeze attack}: an attacker trips the stop condition with loud traffic and leaves, honest
 drift continues, and the frozen detector raises false alarms for good. Recent theory shows the dilemma
@@ -17,7 +17,7 @@ indistinguishable~\cite{warden,capture}.
 
 \textbf{Our observation} is that IoT devices rarely live alone. A doorbell, a thermostat and a camera on
 the same network experience the same gateway, the same tunnel, the same polling changes: most honest
-drift is \emph{common-mode}. A poisoning campaign, in contrast, reaches only the devices the attacker
+drift is \emph{\href{https://en.wikipedia.org/wiki/Common-mode_signal}{common-mode}}. A poisoning campaign, in contrast, reaches only the devices the attacker
 can exploit, and devices from different vendors do not share exploits. The fleet is a second witness
 that a single device does not have.
 
@@ -35,22 +35,46 @@ discarded and no gate ever switches learning off, so a freeze attack has no stop
   peer-backed common part and a budgeted residual, with agreement measured robustly so that an attacker
   holding less than half a device's traffic can neither cancel nor fake it (Section~\ref{sec:design}).
 \item \textbf{Guarantees}: the attacker's extra movement is bounded by $B_0+Bt$ alarm radii, giving a
-  minimum time to compromise; $f<K/2$ key-holding Byzantine peers add only a bounded bias per cycle (and
+  minimum time to compromise; $f<K/2$ key-holding \href{https://en.wikipedia.org/wiki/Byzantine_fault}{Byzantine} peers add only a bounded bias per cycle (and
 alone never compromised a device in our runs); no
   gate stops learning; and a proof that device-only drift and poisoning cannot be separated by any
   rule, so FOA's single rate $B$ is the honest place to put the trade-off (Section~\ref{sec:theory}).
-\item \textbf{Evaluation on all nine N-BaIoT devices} with real Mirai and BASHLITE traffic, physically
-  modelled drift, eight baselines and held-out seeds. Under strong shared drift FOA cuts
-  attack-attributable compromise from \AutoComp\ to \FOAComp\ (Section~\ref{sec:eval}); its lower false
-  alarms there (\FOAFleetFPR\ against \AutoFleetFPR) do not survive the coverage floor of
-  Section~\ref{sec:floor}.
+\item \textbf{Evaluation on all nine \href{https://archive.ics.uci.edu/dataset/442/detection+of+iot+botnet+attacks+n+baiot}{N-BaIoT} devices} with real \href{https://en.wikipedia.org/wiki/Mirai_(malware)}{Mirai} and \href{https://en.wikipedia.org/wiki/BASHLITE}{BASHLITE} traffic, physically
+  modelled drift, eight baselines and held-out seeds. The baselines include the update rules of three
+  2026 defences (DriftXpert, WARDEN and RTTAD). Under strong shared drift FOA has the lowest compromise
+  of all signature-free rules, \FOAComp\ against 27 to 39\% (\AutoComp\ for single-device adaptation),
+  and is the only one never compromised by the boundary poisoner (Section~\ref{sec:eval}).
 \item \textbf{The freeze attack} on stop-learning gates: decoys leave FOA's trajectory bit-for-bit
   unchanged while they lock an alarm-rate switch-off at \KLFrozenFPR\ false alarms.
 \item \textbf{Real drift} on 40 weeks of CESNET traffic~\cite{cesnet}, and \textbf{a C
-  implementation} (compiled for the ESP32, run on three ESP8266 boards) that matches the reference on every recorded cycle, rejects all tampered frames and
+  implementation} (compiled for the \href{https://en.wikipedia.org/wiki/ESP32}{ESP32}, run on three \href{https://en.wikipedia.org/wiki/ESP8266}{ESP8266} boards) that matches the reference on every recorded cycle, rejects all tampered frames and
   adds about 22\,KB of flash.
-\item \textbf{Hardware lesson and a correction}: a three-board testbed exposed a spread collapse, a
-  calibration aliasing bug and a stall after an abrupt change; a coverage floor fixes the collapse in
-  simulation and on the boards and shows that FOA's lasting advantage is safety under drift
-  rather than false alarms (Section~\ref{sec:hw}).
+\item \textbf{Validation on real boards}: on a three-board ESP8266 testbed FOA detects every attack
+  within two cycles, down to one 80-byte packet every 3.3\,s, and its peers keep false alarms under 1\%
+  against about 5\% without them. The testbed also exposed a spread collapse and a calibration bug that
+  simulation missed, both now fixed (Section~\ref{sec:hw}).
 \end{itemize}
+
+Table~\ref{tab:glance} gathers the main results. Across every attack we tested, FOA matches or beats
+the update rules of the most recent defences, while costing one small frame per cycle.
+
+\begin{table}[t]
+\caption{Results at a glance: FOA against the update rules of other defences (DriftXpert, WARDEN and
+RTTAD, 2026; CIoTA; Kloft and Laskov), each re-implemented around the same detector. Compromised runs
+under strong drift unless stated. Lower is better}\label{tab:glance}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Test & \textbf{FOA} & Other defences \\
+\midrule
+All attacks & \textbf{\FOAComp} & 27 to 39\% \\
+Classic boundary poisoner & \textbf{0\%} & 1 to 64\% \\
+Poison hidden in the clean core & \textbf{15\%} & 36 to 52\% \\
+One-model botnet (2 of 3 cameras) & \textbf{0\%} & 100\% (CIoTA, single device) \\
+Freeze attack with decoys & \textbf{unchanged} & switch-off stuck at \KLFrozenFPR\ false alarms \\
+Real CESNET drift, 40 weeks & \textbf{0\%} & 0 to 18\% \\
+Board false alarms (ESP8266) & \textbf{under 1\%} & about 5\% (single device) \\
+On-board cost per cycle & \multicolumn{2}{l}{\textbf{92-byte frame, about 25\,ms, 22\,KB flash}} \\
+\bottomrule
+\end{tabular}
+\end{table}

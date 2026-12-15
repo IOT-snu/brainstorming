@@ -2,9 +2,9 @@
 
 \subsection{Devices and detectors}
 A fleet of IoT devices sits behind a shared network (a home, a campus wing, a factory cell). Each
-device $i$ runs its own detector on its own traffic. Every packet is summarised by Kitsune's damped
+device $i$ runs its own detector on its own traffic. Every packet is summarised by \href{https://github.com/ymirsky/Kitsune-py}{Kitsune}'s damped
 incremental statistics~\cite{kitsune} (packet sizes, rates and inter-packet gaps at five time scales),
-sign-log transformed, standardised with fleet-wide constants and projected onto a fleet-shared, whitened
+sign-log transformed, standardised with fleet-wide constants and projected onto a fleet-shared, \href{https://en.wikipedia.org/wiki/Whitening_transformation}{whitened}
 basis of dimension $D=16$. The shared basis is what lets devices compare updates, and sixteen numbers
 fit easily in one ESP-NOW frame. The detector is the online centroid detector studied by Kloft and Laskov~\cite{kloft}:
 \begin{equation}
@@ -44,7 +44,7 @@ device, or wants a defence to stop learning so honest drift turns into a flood o
   poison all of them in a coordinated way.
 \item \textbf{Byzantine peers.} Up to $f$ fleet members are fully compromised: the attacker holds their
   keys and sends any frame it likes.
-\item \textbf{Network attacker.} Without keys it can forge, replay or drop frames.
+\item \textbf{Network attacker.} Without keys it can forge, \href{https://en.wikipedia.org/wiki/Replay_attack}{replay} or drop frames (\href{https://en.wikipedia.org/wiki/Sybil_attack}{Sybil}-style forged senders included).
 \end{itemize}
 We call a victim \emph{compromised} when fewer than half of held-out real attack packets of the target
 class raise an alarm. Out of scope: a compromised gateway that rewrites every device's traffic, and a

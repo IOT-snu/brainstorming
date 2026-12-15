@@ -1,0 +1,16 @@
+\subsection{Against recent defences}\label{sec:recent}
+Table~\ref{tab:compare} sets FOA against the update rules of the defences it builds on, including three
+from 2026: the outlier-ratio gate of DriftXpert~\cite{driftxpert}, the frozen reference of
+WARDEN~\cite{warden} and the confident-sample adaptation of RTTAD~\cite{rttad}. Each is our
+re-implementation of the published update rule around the same detector, features and attacker, not the
+authors' full system, so the differences come from the update rule alone. Among the rules that are not
+told the attack in advance, FOA has the lowest compromise rate overall (11\% against 27 to 39\%, 2.5 to 3.6 times lower) and for
+poison hidden in the clean core (15\% against 18 to 52\%). It is the only one never compromised by the
+boundary poisoner (0\% against 1 to 83\%), and it is never compromised by the one-model botnet, which
+compromises single-device adaptation and same-model voting in every run. The rules that come
+closest on one attack pay elsewhere: the frozen reserve stops the boundary poisoner but is compromised
+in 52\% of core runs and raises 59\% false alarms. FOA is the only rule low on both compromise and false
+alarms. Only a mimicry attacker that imitates the shared drift is not resisted better than by a single
+device (Table~\ref{tab:e3}).
+
+\input{table_compare.tex}

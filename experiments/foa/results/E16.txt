@@ -1,0 +1,21 @@
+Victims compromised (%), strong drift, 7 victims, 10 held-out seeds (attack-attributable)
+rule                     p=0.1   p=0.2   p=0.3   p=0.4   p=0.5   p=0.6   p=0.75  p=0.9    | E16 all  bound
+RTTAD-style update          18.1    28.6    47.1    62.9    80.0    85.7    77.6    82.9  |  81.5 (n=840)  0
+DriftXpert-style gate       19.0    28.6    47.1    62.9    80.0    85.7    77.6    82.4  |  81.4 (n=840)  0
+WARDEN-style reserve        22.9    28.6    29.0    29.0    28.6    33.3    33.3    41.9  |  34.3 (n=840)  0
+Alarm switch-off            18.6    20.0    33.3    47.6    57.1    58.1    53.8    54.3  |  55.8 (n=840)  0
+FOA                          4.8     5.2    12.4    21.0    39.0    44.8    46.2    47.6  |  44.4 (n=840)  0
+
+E16 by attacker (all shares 0.5 to 0.9):
+RTTAD-style update       boundary= 87.5 core=100.0 mimicry= 57.1
+DriftXpert-style gate    boundary= 86.8 core=100.0 mimicry= 57.5
+WARDEN-style reserve     boundary=  2.1 core= 59.3 mimicry= 41.4
+Alarm switch-off         boundary= 44.3 core= 74.3 mimicry= 48.9
+FOA                      boundary=  1.1 core= 78.6 mimicry= 53.6
+
+Median cycles to compromise (compromised runs only), E16:
+RTTAD-style update       median   64.0  min 41  runs 685
+DriftXpert-style gate    median   64.0  min 41  runs 684
+WARDEN-style reserve     median   53.0  min 41  runs 288
+Alarm switch-off         median   60.0  min 41  runs 469
+FOA                      median  107.0  min 44  runs 373

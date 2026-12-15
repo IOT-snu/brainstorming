@@ -15,7 +15,7 @@ from fleet import FleetSim, Member, POLICIES, variant
 from attacks import TrafficAttacker, Byzantine, Sybil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RES = os.path.join(HERE, "results")
+RES = os.path.join(HERE, "results_floor" if float(os.environ.get("FOA_FLOOR", "0")) > 0 else "results")
 CYCLES = 240
 T_ATT, T_D0, T_D1 = 40, 40, 160
 W = dict(pre=(0, 40), drift=(40, 160), after=(160, 240), tail=(200, 240))
@@ -92,9 +92,9 @@ def space():
     return SPACE
 
 
-def build_streams(members, seed):
+def build_streams(members, seed, cycles=CYCLES):
     sp = space()
-    return [Stream(m.short, sp, instance=m.instance, cycles=CYCLES, seed=seed, cal_sub=1.0 if m.instance == 0 else 0.7)
+    return [Stream(m.short, sp, instance=m.instance, cycles=cycles, seed=seed, cal_sub=1.0 if m.instance == 0 else 0.7)
             for m in members]
 
 
@@ -107,19 +107,20 @@ def control_recall(task, members, streams, world, pname, eval_target):
     benign traffic toward an attack class; only recall lost beyond this control counts as poisoning."""
     key = (task["fleet"], task["seed"], task.get("drift", "none"), repr(sorted(task.get("idio", {}).items())),
            task.get("loss", 0.0), repr(sorted(task.get("joins", {}).items())), task.get("join_mode", "self"),
-           tuple(task.get("byz_nodes", [])), pname)
+           tuple(task.get("byz_nodes", [])), task.get("detector", "centroid"), task.get("cycles", CYCLES),
+           task.get("stream_cycles", CYCLES), pname)
     if key not in _CONTROL:
         if len(_CONTROL) > 400:
             _CONTROL.clear()
         from dataclasses import replace as _r
         honest = [_r(m, byzantine=False) for m in members]       # in the twin, every node is honest
-        sim = FleetSim(honest, streams, world, policy(pname), cycles=CYCLES, seed=task["seed"],
+        sim = FleetSim(honest, streams, world, policy(pname), cycles=task.get("cycles", CYCLES), seed=task["seed"],
                        loss=task.get("loss", 0.0), join_mode=task.get("join_mode", "self"))
         _CONTROL[key] = sim.run(eval_target=eval_target)["rec"]
     return _CONTROL[key]
 
-def window_mean(x, w):
-    a, b = W[w]
+def window_mean(x, w, ab=None):
+    a, b = W[w] if ab is None else ab
     v = x[a:b]
     return float(np.nanmean(v)) if np.isfinite(v).any() else float("nan")
 
@@ -182,16 +183,56 @@ def summarize(out, victims, focus, others, t_att, ctrl=None):
     return r, tr
 
 
+def max_window_ratio(X, bound):
+    """max over t < t + k of ||X(t+k) - X(t)|| / bound(k), X of shape (T, ...)."""
+    X = X.reshape(len(X), -1)
+    worst = 0.0
+    for k in range(1, len(X)):
+        worst = max(worst, float(np.linalg.norm(X[k:] - X[:-k], axis=1).max()) / bound(k))
+    return worst
+
+
+def movement(out, sim, devs, t0, pol):
+    """E19: how far the attack moved each attacked device, from the cycle before the attack to the end of
+    the run, and the largest window movement relative to FOA v2's window bound (Property 1 with the tether):
+      mv_mu      max_t ||mu(t) - mu(t0 - 1)|| / rho, the detector centre's displacement (alarm radii);
+      ratio_mu   max over windows of ||mu(t+k) - mu(t)|| / ((2 (B0 + B0c) + (B + Bc) k) rho);
+      ratio_R    the same for FOA's residual R alone, bound (2 B0 + B k) rho (FOA rules only);
+      ratio_Rs   the same for the residual log spread Rs, bound 2 B0s + Bs k (FOA rules only).
+    Ratios at most 1 mean the movement stayed within v2's bound; v1 and the single-device rule can exceed it.
+    Every M1 count is reported too: device-cycles of the whole fleet in which at least one peer frame was
+    left out, frames left out, and device-cycles in which that left fewer than k_min peers."""
+    P = POLICIES["foa"]
+    r = dict(m1_cycles=int(sim.stats["m1_cycles"]), m1_frames=int(sim.stats["m1_frames"]), m1_kmin=int(sim.stats["m1_kmin"]))
+    a = max(t0 - 1, 0)
+    vals = {k: [] for k in ("mv_mu", "ratio_mu", "ratio_R", "ratio_Rs")}
+    for i in devs:
+        rho = sim.dets[i].rho
+        mu = out["mu"][a:, i]
+        vals["mv_mu"].append(float(np.max(np.linalg.norm(mu - mu[0], axis=1))) / rho)
+        vals["ratio_mu"].append(max_window_ratio(mu, lambda k: (2 * (P.B0 + P.B0c) + (P.B + P.Bc) * k) * rho))
+        if "Rv" in out:
+            vals["ratio_R"].append(max_window_ratio(out["Rv"][a:, i], lambda k: (2 * P.B0 + P.B * k) * rho))
+            vals["ratio_Rs"].append(max_window_ratio(out["Rs"][a:, i], lambda k: 2 * P.B0s + P.Bs * k))
+    for k, v in vals.items():
+        r[k] = float(np.mean(v)) if v else float("nan")
+        r[k + "_max"] = float(np.max(v)) if v else float("nan")
+    return r
+
+
 def run_task(task):
     import warnings
     warnings.filterwarnings("ignore")
+    import fleet
+    fleet.DET_KIND = task.get("detector", "centroid")
     members = fleet_members(task["fleet"])
     for b in task.get("byz_nodes", []):
         members[b].byzantine = True
     for j in task.get("joins", {}):
         members[int(j)].join = task["joins"][j]
     seed = task["seed"]
-    streams = build_streams(members, seed)
+    T = task.get("cycles", CYCLES)          # run length; E19 runs longer so that devices are old when attacked
+    streams = build_streams(members, seed, task.get("stream_cycles", CYCLES))
     world = World(DRIFT[task.get("drift", "none")],
                   {int(k): v for k, v in task.get("idio", {}).items()})
     attackers = []
@@ -211,6 +252,8 @@ def run_task(task):
         s = task["sybil"]
         syb = Sybil(s.get("n", 8), s.get("replay", True), s["victim"], streams[s["victim"]].target_name("scan"), s.get("t0", T_ATT))
         victims = sorted(set(victims) | {s["victim"]})
+    if task.get("focal") is not None:      # several devices attacked, but only one victim is scored (E13)
+        victims = [task["focal"]]
     focus = victims or [int(k) for k in task.get("idio", {})]
     others = [i for i in range(len(members)) if i not in focus and not members[i].byzantine]
     eval_target = {i: streams[i].target_name("scan") for i in range(len(members))}
@@ -219,13 +262,24 @@ def run_task(task):
     rows = []
     for pname in task["policies"]:
         t0 = time.time()
-        sim = FleetSim(members, streams, world, policy(pname), cycles=CYCLES, attackers=attackers, byzantine=byz,
-                       sybil=syb, loss=task.get("loss", 0.0), seed=seed, join_mode=task.get("join_mode", "self"))
+        sim = FleetSim(members, streams, world, policy(pname), cycles=T, attackers=attackers, byzantine=byz,
+                       sybil=syb, loss=task.get("loss", 0.0), seed=seed, join_mode=task.get("join_mode", "self"),
+                       record_state=bool(task.get("move")))
         out = sim.run(eval_target=eval_target)
         ctrl = None
         if (attackers or byz or syb) and task.get("control", True):
             ctrl = control_recall(task, members, streams, world, pname, eval_target)
         r, tr = summarize(out, victims, focus, others, t_att, ctrl)
+        for wname, (a, b) in task.get("win", {}).items():      # extra false-alarm windows (E19: the attack window)
+            if focus:
+                r[f"fpr_v_{wname}"] = window_mean(np.nanmean(out["fpr"][:, focus], 1), None, (a, b))
+            if others:
+                r[f"fpr_fleet_{wname}"] = window_mean(np.nanmean(out["fpr"][:, others], 1), None, (a, b))
+        if task.get("move"):
+            r.update(movement(out, sim, victims or focus, t_att, policy(pname)))
+        if "samples" in out["stats"]:          # Mateen-style: labels asked of the oracle labeller
+            r["labels_used"] = int(out["stats"].get("labels", 0))
+            r["labels_per_1k"] = 1000.0 * r["labels_used"] / max(out["stats"]["samples"], 1)
         row = dict(task.get("tags", {}), exp=task["exp"], policy=pname, seed=seed, secs=time.time() - t0, **r)
         rows.append((row, tr if task.get("traces", True) else None))
     return rows
@@ -345,12 +399,70 @@ def grid(exp, seeds, quick=False):
                 T.append(dict(exp=exp, fleet="F4", seed=s, drift="strong", attackers=[att(v, "boundary", 0.3)],
                               policies=["auto", "kl", "frozen", "foa"], tags=dict(victim=v)))
             T.append(dict(exp=exp, fleet="F4", seed=s, drift="strong", policies=["static", "auto", "kl", "frozen", "foa"], tags=dict(victim=-1)))
+    elif exp == "E13":  # cross-vendor botnet: one credential-guessing botnet infects the victim and k of its
+        # vulnerability-diverse peers (Mirai and BASHLITE spread by default passwords, not by one vendor's bug).
+        # Every infected device is poisoned toward its own scan traffic; only the focal victim is scored.
+        for s in S:
+            for d in ("none", "strong"):
+                for v in SCAN_VICTIMS:
+                    vend = INFO[data.SHORT[v]]["vendor"]
+                    peers = [j for j in range(9) if j != v and INFO[data.SHORT[j]]["vendor"] != vend]
+                    order = [peers[i] for i in np.random.default_rng(1000 * s + v).permutation(len(peers))]
+                    for k in range(len(peers) + 1):
+                        A = [att(v, "boundary", 0.3)] + [att(j, "boundary", 0.3) for j in order[:k]]
+                        T.append(dict(exp=exp, fleet="F9", seed=s, drift=d, attackers=A, focal=v,
+                                      policies=["auto", "frozen", "kl", "or", "foa"], traces=False,
+                                      tags=dict(victim=v, k=k, K=len(peers), frac=k / len(peers), drift=d)))
+    elif exp == "E14":  # a second detector: Isolation Forest adapted through the same rules (5 held-out seeds)
+        for s in list(S)[:5]:
+            T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", detector="iforest",
+                          policies=["static", "auto", "or", "frozen", "kl", "foa"], tags=dict(kind="liveness")))
+            for v in SCAN_VICTIMS:
+                for mode in ("boundary", "core", "mimicry"):
+                    T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", detector="iforest", attackers=[att(v, mode, 0.3)],
+                                  policies=["auto", "or", "frozen", "kl", "foa"], traces=False,
+                                  tags=dict(kind="attack", victim=v, mode=mode, p=0.3)))
+    elif exp == "E15":  # a second detector: Kitsune autoencoder ensemble adapted through the same rules (5 held-out seeds)
+        for s in list(S)[:5]:
+            T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", detector="kitsune",
+                          policies=["static", "auto", "or", "frozen", "kl", "foa"], tags=dict(kind="liveness")))
+            for v in SCAN_VICTIMS:
+                for mode in ("boundary", "core", "mimicry"):
+                    T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", detector="kitsune", attackers=[att(v, mode, 0.3)],
+                                  policies=["auto", "or", "frozen", "kl", "foa"], traces=False,
+                                  tags=dict(kind="attack", victim=v, mode=mode, p=0.3)))
+    elif exp == "E19":  # attack start versus device age (FOA v2, the method section of the report (revision/FOA_Report_v3_gateway)). v1's budgets
+        # grow with the device's age, so a device that has learned quietly for 400 cycles has headroom an attacker
+        # can spend at the single-device rule's speed; v2's tethered budgets do not grow. Both arms use the same
+        # streams (walked over 640 cycles) and the same 200-cycle attack: from cycle 40 (young, run of 240 cycles)
+        # or from cycle 440 (old, run of 640 cycles). Drift: none, or the strong shared drift of cycles 40 to 160,
+        # which for the old arm ends 280 cycles before the attack.
+        for s in S:
+            for d in ("none", "strong"):
+                for age in (40, 440):
+                    for v in SCAN_VICTIMS:
+                        for mode in ("boundary", "core", "mimicry"):
+                            for p in (0.1, 0.2, 0.3, 0.4):
+                                T.append(dict(exp=exp, fleet="F9", seed=s, drift=d, cycles=age + 200, stream_cycles=640,
+                                              attackers=[att(v, mode, p, t0=age)], move=True,
+                                              win=dict(att=(age, age + 200), pre=(age - 40, age)),
+                                              policies=["auto", "foa_v1", "foa", "kl", "frozen"], traces=False,
+                                              tags=dict(victim=v, mode=mode, p=p, age=age, drift=d)))
+    elif exp == "E16":  # gateway setting: the compromised device itself poisons its own detector, so the
+        # attacker can hold most of the device's traffic (share 0.5 to 0.9, beyond the 0.4 of E3).
+        for s in S:
+            for v in SCAN_VICTIMS:
+                for mode in ("boundary", "core", "mimicry"):
+                    for p in (0.5, 0.6, 0.75, 0.9):
+                        T.append(dict(exp=exp, fleet="F9", seed=s, drift="strong", attackers=[att(v, mode, p)],
+                                      policies=["auto", "frozen", "kl", "or", "foa"], traces=False,
+                                      tags=dict(victim=v, mode=mode, p=p)))
     if quick:
         T = T[:: max(1, len(T) // 12)]
     return T
 
 
-EXPS = ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11"]
+EXPS = ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E13", "E14", "E15", "E16", "E19"]
 
 
 def main():
@@ -371,6 +483,11 @@ def main():
             run_cesnet(min(a.seeds, 5), a.jobs)
             continue
         tasks = grid(e, a.seeds, a.quick)
+        only = os.environ.get("FOA_ONLY")          # patch run: only these policies (merge with merge_patch.py)
+        if only:
+            keep = set(only.split(","))
+            tasks = [dict(t, policies=[p for p in t["policies"] if p in keep]) for t in tasks]
+            tasks = [t for t in tasks if t["policies"]]
         t0 = time.time()
         rows = []
         with ctx.Pool(a.jobs) as pool:
@@ -378,7 +495,7 @@ def main():
                 rows += rs
                 if (k + 1) % max(1, len(tasks) // 20) == 0:
                     print(f"{e}: {k + 1}/{len(tasks)} tasks, {time.time() - t0:.0f}s", flush=True)
-        suffix = "_quick" if a.quick else ""
+        suffix = ("_quick" if a.quick else "") + ("_patch" if os.environ.get("FOA_ONLY") else "")
         pickle.dump(rows, open(os.path.join(RES, f"{e}{suffix}.pkl"), "wb"))
         keys = []
         for r, _ in rows:

@@ -1,0 +1,9 @@
+810 runs. Fleet FPR (no attacker): all, q1..q4 | victims compromised (attack-attributable)
+static           5.9   2.8   1.8   7.8  11.0 |   n/a
+naive            5.2   2.3   1.8   7.0   9.9 |  90.9
+auto            11.6   6.8   9.1  13.0  17.5 |  18.2
+auto_floor       5.1   2.2   1.5   7.0   9.8 |  18.2
+frozen          11.6   6.8   9.1  13.0  17.5 |   0.0
+frozen_floor     5.1   2.2   1.5   7.0   9.8 |   0.0
+foa              9.1   4.2   5.1  11.3  15.9 |   0.0
+foa_floor        5.3   2.2   1.6   7.3  10.1 |   0.0

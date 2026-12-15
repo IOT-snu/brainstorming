@@ -2,6 +2,7 @@
 Testbed collector, run from the laptop.
 
   python3 collector.py logs/run1 --serial /dev/cu.usbserial-0001 /dev/cu.usbserial-0002 ...
+  python collector.py logs\\run1 --serial COM9:921600 COM10:115200     (gateway v2 at 921600, a board at 115200)
       Saves every node's Serial output (FOA cycle lines, RAW calibration lines, PWR samples from the
       monitor node) to logs/run1/<port>.log with a laptop receive timestamp, and counts the UDP
       telemetry each node sends to port 5005.
@@ -21,21 +22,36 @@ FRAME_BYTES = 92
 
 
 def capture(out_dir, ports, baud):
+    """ports: COM9 or COM9:921600 (a per-port baud overrides --baud). Start it BEFORE resetting the gateway."""
     import serial
     os.makedirs(out_dir, exist_ok=True)
 
     count = {}
 
-    def pump(port):
-        s = serial.Serial(port, baud, timeout=1)
+    def pump(spec):
+        port, _, b = spec.partition(":") if not spec.startswith("/") else (spec, "", "")
+        s = serial.Serial()
+        s.port, s.baudrate, s.timeout = port, int(b) if b else baud, 1
+        s.dtr, s.rts = False, False                      # opening the port must not reset the board
+        s.open()
+        if hasattr(s, "set_buffer_size"):                # Windows: 1 MB driver buffer, no lost lines at 921600
+            try:
+                s.set_buffer_size(rx_size=1 << 20)
+            except Exception:
+                pass
+        last_flush = 0.0
         with open(os.path.join(out_dir, os.path.basename(port) + ".log"), "a", encoding="utf-8", errors="replace") as f:
             while True:
                 line = s.readline().decode(errors="replace").strip()
+                now = time.time()
                 if line:
-                    f.write(f"{time.time():.6f} {line}\n"); f.flush()
+                    f.write(f"{now:.6f} {line}\n")
                     n = count[port] = count.get(port, 0) + 1
-                    if n % 100 == 1:
+                    if n % 1000 == 1:
                         print(f"{port}: {n} lines recorded", flush=True)
+                if now - last_flush >= 1.0:                # flush once a second, not every line
+                    f.flush()
+                    last_flush = now
 
     for p in ports:
         threading.Thread(target=pump, args=(p,), daemon=True).start()

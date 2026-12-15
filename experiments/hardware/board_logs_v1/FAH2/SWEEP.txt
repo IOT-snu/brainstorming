@@ -1,0 +1,13 @@
+================  ALARM THRESHOLD SWEEP (node 1)  ================
+ size  pkt/s  alarm% learned%  before%  note
+   80    0.3   100.0      0.0      0.0  detected -> usable as probe
+   90    0.3   100.0      0.0      0.0  detected -> usable as probe
+  120    0.3   100.0      0.0      3.8  detected -> usable as probe
+   80   0.75   100.0      0.0      0.9  detected -> usable as probe
+   90   0.75   100.0      0.0      0.0  detected -> usable as probe
+  120   0.75   100.0      0.0      3.1  detected -> usable as probe
+   80    1.5   100.0      0.0      0.7  detected -> usable as probe
+   90    1.5   100.0      0.0      0.0  detected -> usable as probe
+  120    1.5   100.0      0.0      0.2  detected -> usable as probe
+
+No setting stayed quiet and learning. Try smaller sizes / lower rates (e.g. --sizes 82 86 90 --rates 0.5 1).

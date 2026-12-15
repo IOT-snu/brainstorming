@@ -1,0 +1,14 @@
+================  ALARM THRESHOLD SWEEP (node 1)  ================
+ size  pkt/s  alarm% learned%  before%  note
+   90    1.5   100.0      0.0      1.0  detected -> usable as probe
+  120    1.5    96.8      0.0    100.0  board was not quiet beforehand - ignore
+  160    1.5   100.0      0.0    100.0  board was not quiet beforehand - ignore
+   90      3   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  220    1.5   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  120      3   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  300    1.5   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  160      3   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  220      3   100.0      0.0    100.0  board was not quiet beforehand - ignore
+  300      3   100.0      0.0    100.0  board was not quiet beforehand - ignore
+
+No setting stayed quiet and learning. Try smaller sizes / lower rates (e.g. --sizes 82 86 90 --rates 0.5 1).

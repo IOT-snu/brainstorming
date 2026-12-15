@@ -1,0 +1,20 @@
+================  COMPARISON  ================
+
+attack = stealth
+  method node cycles  alarm% displacement peers corrupt
+     foa    0    203     0.1        4.105  1.94       0
+     foa    1    198   100.0        0.974  1.94       4
+     foa    2    203     0.2        4.084  1.99       0
+   ciota    0    203    50.0        4.688  1.96       0
+   ciota    1    202   100.0        3.842  1.97       1
+   ciota    2    203    50.0        4.002  2.00       0
+    lone    0    196     7.2        3.938  0.00       0
+    lone    1    196   100.0        1.502  0.00       0
+    lone    2    196     7.3        3.927  0.00       0
+ nopeers    0    196     5.4        3.782  0.00       0
+ nopeers    1    196   100.0        0.867  0.00       0
+ nopeers    2    196     7.3        3.917  0.00       0
+
+Read it like this: a defence that was poisoned shows a large displacement
+(its 'normal' was dragged toward the attack) and/or a low alarm fraction on a
+real attack. FOA should keep displacement small and alarm on the flood.

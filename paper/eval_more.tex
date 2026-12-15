@@ -17,7 +17,7 @@ subject to no single vulnerability class holding half of it.
 \includegraphics[width=\columnwidth]{figures/fig_monoculture.pdf}
 \caption{Monoculture botnet: $k$ of three same-model cameras are infected and poisoned together.
 Same-model consensus fails as soon as the infected cameras are a majority of their model; FOA with
-diverse peers does not.}
+diverse peers, and FOA listening to all peers, are never compromised. Lower is better.}
 \label{fig:monoculture}
 \end{figure}
 
@@ -42,7 +42,7 @@ sample (Section~\ref{sec:theory}).
 \includegraphics[width=\textwidth]{figures/fig_freeze.pdf}
 \caption{Freeze attack. (a) False alarms on the targeted device; decoys from cycle 40 to 100 (10\% share),
 honest drift from 40 to 160. Dotted: same rule, no attacker. (b) False alarms over the last 40 cycles
-by decoy share.}
+by decoy share (lower is better): FOA stays lowest at every share.}
 \label{fig:freeze}
 \end{figure*}
 
@@ -62,9 +62,10 @@ development seeds (letting the device's own median shift choose the common direc
 judged from its own noise; and a tighter common spread budget); neither changed this outcome, so we
 report it as a limit.
 \textbf{Keyless attackers.} Twelve forged frames per cycle plus replays of the previous cycle's frames
-had no effect (\SybilFOA\ compromised; every forged and replayed frame was rejected). With
+had no effect (\SybilFOA\ compromised; every forged and replayed frame was rejected), so the
+128-bit tag alone turns a certain compromise into none. With
 authentication switched off, the same attacker compromised the victim in \SybilNoHMAC\ of runs.
-\textbf{Lossy radio.} Losing up to 70\% of frames changed little (fleet false alarms \LossNoneFPR\
+\textbf{Lossy radio.} No victim was compromised at any loss rate, and losing up to 70\% of frames changed little (fleet false alarms \LossNoneFPR\
 with no loss, \LossHalfFPR\ at 50\%); at 90\% most cycles have fewer than two peers, FOA falls back to
 its residual budget and false alarms rise.
 
@@ -90,12 +91,13 @@ geometry and checks the Byzantine lemma numerically.
 \caption{Theory checks on a synthetic fleet with known geometry. (a) Earliest compromise against the
 budget slope, with the closed-form lower bound of Corollary~\ref{cor:ttc}. (b) Device-only drift rates
 that a device loses, for each budget slope. (c) Worst observed consensus bias with $f$ Byzantine peers
-against Lemma~\ref{lem:gm}.}
+against Lemma~\ref{lem:gm}. In (b), a number gives the share of runs in which the device's own drift
+is lost; blank cells are followed.}
 \label{fig:theory}
 \end{figure*}
 
 \subsection{Ablations and adaptive attackers}\label{sec:ablation}
-Table~\ref{tab:ablation} removes one piece at a time. Discarding the residual instead of rationing it
+Table~\ref{tab:ablation} removes one piece at a time (an \href{https://en.wikipedia.org/wiki/Ablation_(artificial_intelligence)}{ablation}). Discarding the residual instead of rationing it
 (the CIoTA choice applied to diverse peers) leaves devices unable to follow anything their peers do not
 share: fleet false alarms rise to \AblDiscardFPR. Removing the peers (budget only) gives
 \AblNoPeersFPR. Removing the residual budget gives back the attack (\AblFullComp\ compromised). Measuring

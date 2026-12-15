@@ -1,0 +1,24 @@
+{
+ "static": {
+  "us_cycle_mean": 2656.598620689655,
+  "us_cycle_max": 2755.0,
+  "us_per_device": 885.5328735632183
+ },
+ "auto": {
+  "us_cycle_mean": 2628.248275862069,
+  "us_cycle_max": 2725.0,
+  "us_per_device": 876.0827586206897
+ },
+ "gate": {
+  "us_cycle_mean": 2610.937471264368,
+  "us_cycle_max": 2713.0,
+  "us_per_device": 870.312490421456
+ },
+ "foa": {
+  "us_cycle_mean": 4164.546666666667,
+  "us_cycle_max": 5292.0,
+  "us_per_device": 1388.1822222222224
+ },
+ "free_heap_min": 133436.0,
+ "devices": 3
+}

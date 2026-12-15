@@ -1,0 +1,16 @@
+IoT devices increasingly run their own intrusion detectors, and because normal traffic keeps drifting,
+those detectors must keep learning after deployment. That learning is their weak point: a slow poisoner
+can walk a self-labelling detector until an attack looks normal, and a defence that stops learning on
+suspicious traffic can be frozen by an attacker who trips it and leaves. Our objective is a detector
+that keeps adapting on the device, cannot be frozen, and bounds poisoning.
+We propose Fleet-Orthogonal Adaptation (FOA), which turns the fleet into a second witness. Each device
+shares its proposed update in one 92-byte authenticated ESP-NOW frame; change that vulnerability-diverse
+peers also see is applied as far as the device's own traffic agrees, and the device-specific rest passes
+through a budget that grows but never closes. We prove that an attacker's movement is bounded and that
+FOA has no stop state. On all nine N-BaIoT
+devices with real Mirai and BASHLITE traffic, FOA is compromised in \FOAComp\ of attacked runs against
+27 to 39\% for the update rules of DriftXpert, WARDEN and RTTAD (2026) and CIoTA; it is never beaten by
+the classic boundary poisoner or by a one-model botnet, is untouched by freeze attacks, and is never
+compromised on 40 weeks of real CESNET drift. On three ESP8266 boards it costs about 25\,ms per cycle,
+catches every attack within two cycles, and cuts false alarms from about 5\% to under 1\%. A fleet of
+inexpensive devices can therefore protect its own learning.

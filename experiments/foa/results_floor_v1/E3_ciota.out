@@ -1,0 +1,11 @@
+168 840 236
+336 840 481
+504 840 689
+672 840 876
+840 840 1092
+mode    boundary  core  mimicry   All
+policy                               
+auto        75.4  36.8     17.1  43.1
+ciota       75.4  36.8     17.1  43.1
+All         75.4  36.8     17.1  43.1
+fpr strong drift tail {'auto': 0.4, 'ciota': 0.4}

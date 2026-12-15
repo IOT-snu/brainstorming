@@ -12,16 +12,16 @@ freeze attack to trip.
 \subsection{Peer groups}
 Each device listens to a peer group $P(i)$ of $K$ devices chosen to be \emph{vulnerability-diverse}:
 other vendors and firmware lines than its own. Diversity is the point. Same-model peers, as in
-CIoTA~\cite{ciota}, share the very exploit a monoculture botnet uses, so a botnet can manufacture their
+CIoTA~\cite{ciota}, share the very exploit a \href{https://en.wikipedia.org/wiki/Monoculture_(computer_science)}{monoculture} botnet uses, so a botnet can manufacture their
 consensus; diverse peers share the network but not the exploit.
 
 \subsection{The update}
 Algorithm~\ref{alg:foa} gives the rule. Each cycle, device $i$ computes its proposal $(d_i,e_i)$, signs
 it and broadcasts it, and collects its peers' verified proposals $\{(d_j,e_j)\}_{j\in P(i)}$.
 \begin{enumerate}
-\item \textbf{Consensus.} $m_t$ is the geometric median of the peers' centre shifts (ten Weiszfeld
-  iterations from the coordinate-wise median), and $\bar m_t$ its exponential moving average (weight
-  $\alpha=0.2$). The geometric median has breakdown point $1/2$: fewer than half the peers, however
+\item \textbf{Consensus.} $m_t$ is the geometric median of the peers' centre shifts (ten \href{https://en.wikipedia.org/wiki/Geometric_median}{Weiszfeld}
+  iterations from the coordinate-wise median), and $\bar m_t$ its \href{https://en.wikipedia.org/wiki/Exponential_smoothing}{exponential moving average} (weight
+  $\alpha=0.2$). The \href{https://en.wikipedia.org/wiki/Geometric_median}{geometric median} has \href{https://en.wikipedia.org/wiki/Robust_statistics}{breakdown point} $1/2$: fewer than half the peers, however
   extreme, move it only boundedly~\cite{lopuhaa,minsker}.
 \item \textbf{Significance.} Peers' proposals are noisy even without drift. The weight $w_t\in[0,1]$ is
   a ramp on $\norm{\bar m_t}$ divided by the noise level of $\bar m_t$, estimated from the median distance
@@ -44,7 +44,11 @@ The spread is handled the same way in log units, with a median over peers, its o
 residual budget $|R_s(t)|\le B_0^s+B^s t$. Defaults are $B_0=0.1$, $B=0.005$ alarm radii per cycle,
 $B_0^s=0.1$, $B^s=0.001$, $B_0^c=0.75$, $B^c=0.06$. The spread budget is deliberately tight: on honest
 traffic the device-specific spread residual stays near zero, while inflating the spread is the cheapest
-way for an attacker to make an attack fit inside the alarm radius.
+way for an attacker to make an attack fit inside the alarm radius. Table~\ref{tab:params} lists how
+every parameter was set, and Figure~\ref{fig:flow} follows one cycle from traffic to update.
+
+\input{table_params.tex}
+\input{fig_flow.tex}
 
 \begin{algorithm}[t]
 \caption{FOA step on device $i$ in cycle $t$}\label{alg:foa}
@@ -67,10 +71,10 @@ way for an attacker to make an attack fit inside the alarm radius.
 \end{algorithm}
 
 \subsection{Authenticated gossip}
-A proposal travels as one ESP-NOW broadcast of 92 bytes: version, sender, number of learning points,
-cycle number, sixteen float32 centre shifts, one float32 log-spread change, and an HMAC-SHA256 tag truncated
+A proposal travels as one \href{https://www.espressif.com/en/solutions/low-power-solutions/esp-now}{ESP-NOW} broadcast of 92 bytes: version, sender, number of learning points,
+cycle number, sixteen float32 centre shifts, one float32 log-spread change, and an \href{https://datatracker.ietf.org/doc/html/rfc2104}{HMAC}-SHA256 tag truncated
 to 128 bits~\cite{hmac} under the sender's provisioned key. Receivers drop frames with an unknown sender,
-a bad tag or a stale cycle number, which removes forged and replayed proposals. ESP-NOW's own encryption
+a bad tag or a stale cycle number, which removes forged and \href{https://en.wikipedia.org/wiki/Replay_attack}{replayed} proposals. ESP-NOW's own encryption
 does not cover broadcast, so the tag is ours.
 
 \subsection{Joining the fleet}

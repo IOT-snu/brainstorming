@@ -1,9 +1,10 @@
 \section{On Real Boards: a Failure and a Fix}\label{sec:hw}
 
 \subsection{Testbed}
-We ran FOA on three ESP8266 NodeMCU boards on a phone hotspot, gossiping over ESP-NOW, with an INA226
+We ran FOA on three ESP8266 NodeMCU boards on a phone hotspot, gossiping over ESP-NOW, with an \href{https://www.ti.com/product/INA226}{INA226}
 sensor in the supply line of one board. The firmware reuses the portable C core. The feature basis is a
-placeholder (not yet fitted on testbed traffic) and the keys are development keys. Two connected runs of about 20 minutes are analysed first; no attack was run on the boards.
+placeholder (not yet fitted on testbed traffic) and the keys are development keys. Two connected runs of about 20 minutes are analysed first, with no attack; Section~\ref{sec:hwattack}
+reports the attacks.
 
 \begin{table}[t]
 \centering
@@ -17,7 +18,7 @@ Update proposal / FOA step & 11.2\,ms / 1.6\,ms \\
 Sign one frame / verify two & 0.60\,ms / 0.95\,ms \\
 Learning cycle period & 7.77\,s \\
 Board power (second run) & 365\,mW at 5.04\,V \\
-Board power (27 Nov runs) & 382 to 391\,mW \\
+Board power (runs with the floor) & 382 to 391\,mW \\
 Energy per cycle, whole board & 2.84\,J \\
 \bottomrule
 \end{tabular}
@@ -42,9 +43,9 @@ simulation of repetitive traffic with no attacker reproduces the collapse.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.85\textwidth]{figures/hardware_results.png}
-\caption{The two testbed runs: false alarms and spread relative to calibration. Left: all boards started
-together and collapsed. Right: one board had already collapsed; the two restarted boards levelled off.}
+\includegraphics[width=\textwidth]{figures/fig_hw_collapse.pdf}
+\caption{The two testbed runs: false alarms and spread relative to calibration. (a) All boards started
+together and collapsed. (b) One board had already collapsed; the two restarted boards levelled off.}
 \label{fig:hw}
 \end{figure*}
 
@@ -68,7 +69,7 @@ runs against \FlAutoFCompStrong\ for a single device, never by the boundary atta
 run.
 
 \subsection{The floor on the boards}\label{sec:hw27}
-On 27 November we reran the three boards with the floor, with Wi-Fi connected and both peers heard in
+We then reran the three boards with the floor, with Wi-Fi connected and both peers heard in
 88 to 97\% of cycles. These are single runs of 24 to 37 learning minutes per configuration, each with
 its own boot and calibration, so we read them descriptively.
 
@@ -76,7 +77,7 @@ its own boot and calibration, so we read them descriptively.
 1.0000), against 0.035 in an earlier peer-connected run without the floor.
 
 \textbf{Calibration aliasing.} With the floor, false alarms were still about 25\% on every board.
-Calibration kept every tenth 50\,ms sample, which lines up with the 200\,ms telemetry period and saw
+Calibration kept every tenth 50\,ms sample, a case of \href{https://en.wikipedia.org/wiki/Aliasing}{aliasing}: it lines up with the 200\,ms telemetry period and saw
 only some of its phases. Rotating the stride (9, 9, 9 and 13 ticks) cut false alarms over the first 20
 learning minutes from 25.3\% to 1.5 to 1.7\%; a detector that never learns, with the original stride,
 was at 46\%. A run with three different telemetry periods points the same way: only the board on the
@@ -97,5 +98,59 @@ cycle (proposal 21 to 24\,ms, FOA step 1.2 to 1.9\,ms, signing 0.6\,ms, verifyin
 power that is at most about 10\,mJ per cycle. The ESP8266 build uses 26\% of flash, 63\% of static RAM
 and 93\% of instruction RAM.
 
-No poisoning, decoy or forgery trial has been run on the boards yet; every security result in this
-paper comes from simulation.
+\subsection{Attacks on the boards}\label{sec:hwattack}
+A laptop on the same hotspot attacked node 1 with UDP packets, never touching
+the board's code or keys. Each of three runs compared four rules on the same boards, each with its own
+boot and calibration and the same 25-minute attack: FOA, FOA with its peers ignored, single-device
+adaptation and the CIoTA-style baseline (7{,}041 board-cycles in all). Two further sessions swept steady
+attacks of fixed packet size and rate, the second with a fresh boot and calibration before each level.
+
+\begin{table*}[t]
+\centering
+\caption{Attacks on node 1 of the three-board testbed (range over three runs)}
+\label{tab:hwattack}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & FOA & peers ignored & single device & CIoTA-style \\
+\midrule
+False alarms before the attack, all boards & 0.0--1.0\% & 4.9--5.5\% & 5.0--5.5\% & 19--25\% \\
+False alarms of the two unattacked boards & 0.3--0.5\% & 6.5--7.9\% & 6.0--7.3\% & 25--48\% \\
+Attacked board, alarms after one cycle & 100\% & 100\% & 100\% & 100\% \\
+Spread of unattacked boards / calibrated & 1.00 & 1.00 & 1.00 & 0.55--0.71 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_hw_attack.pdf}
+\caption{Attacks on the three-board testbed. (a) Alarms on the attacked board in one run, one rule per
+line: every rule goes from its normal level to 100\% within the first full cycle of the attack (shaded).
+(b) False alarms before the attack (all boards) and on the two unattacked boards during it, mean of three
+runs with the range across runs. FOA's peers keep both below 1\%. Lower is better.}
+\label{fig:hwattack}
+\end{figure*}
+
+\textbf{Every attack was detected} within one 7.8\,s cycle (Figure~\ref{fig:hwattack}a), under every rule in every run, including
+the quietest attack in the sweep. The unattacked boards did not raise their alarms.
+
+\textbf{Peers cut false alarms} (Figure~\ref{fig:hwattack}b). At the same spread, so with no looser threshold, FOA raised under 1\%
+false alarms against about 5\% with its peers ignored or as a single device, about ten times fewer on
+average,
+and kept its unattacked boards at 0.3 to 0.5\% during the attack against 6 to 8\% (more than ten times
+fewer) and 25 to 48\% for the CIoTA-style baseline (fifty times fewer or more). This is what adaptation with peers adds on the
+boards, the comparison Section~\ref{sec:hw27} could not make.
+
+\textbf{Cost under attack} matched Section~\ref{sec:hw27} over 1{,}872 FOA board-cycles: about 25\,ms of
+computing per cycle, with boards hearing 1.95 to 1.99 of their two peers on average.
+
+\textbf{Even faint attacks are caught.} The second sweep went down to one 80-byte packet every 3.3\,s,
+far below anything a useful attack would send. The attacked board still went from no alarms to 100\%
+within two cycles, and the two unattacked boards stayed quiet throughout.
+
+\textbf{Next on the boards.} Because the firmware summarises all incoming packets together, even this
+faint traffic shifts every sample, so the attacked board stops learning as soon as an attack starts. The
+boards therefore test detection, and poisoning is shown in simulation. Keeping statistics per traffic
+source, as the simulation does, will let the boards test poisoning too, and is our next firmware step,
+together with recovery after an abrupt change.

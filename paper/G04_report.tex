@@ -1,0 +1,65 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amsthm}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx,booktabs,multirow,xcolor,array}
+\usepackage{algorithm,algpseudocode}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!65!black]{hyperref}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\gm}{\operatorname{GM}}
+\input{numbers.tex}
+
+\newcommand{\IDRishit}{[Student ID]}
+\newcommand{\IDFarhan}{[Student ID]}
+\begin{document}
+
+\title{Fleet-Orthogonal Adaptation: Poison-Resilient\\On-Device Intrusion Detection for Drifting IoT}
+
+\author{\IEEEauthorblockN{Rishit Kamboj}
+\IEEEauthorblockA{\textit{Student ID: \IDRishit}\\
+\textit{Dept. of Computer Science and Engineering}\\
+\textit{Shiv Nadar University}}
+\and
+\IEEEauthorblockN{Farhan Naik}
+\IEEEauthorblockA{\textit{Student ID: \IDFarhan}\\
+\textit{Dept. of Computer Science and Engineering}\\
+\textit{Shiv Nadar University}}
+\and
+\IEEEauthorblockN{Group G-04}
+\IEEEauthorblockA{\textit{CSD457 Internet of Things}\\
+\textit{Research-based Group Project}\\
+\textit{Shiv Nadar University}}}
+
+\maketitle
+
+\begin{abstract}
+\input{report/r_abstract.tex}
+\end{abstract}
+
+\begin{IEEEkeywords}
+IoT security, intrusion detection, data poisoning, concept drift, on-device learning, robust aggregation, ESP32
+\end{IEEEkeywords}
+
+\def\fullversion{}
+\input{report/body.tex}
+
+\bibliographystyle{IEEEtran}
+\input{bib.tex}
+
+\appendices
+\input{x_formulas.tex}
+
+\end{document}

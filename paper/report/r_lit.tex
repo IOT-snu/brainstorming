@@ -1,0 +1,90 @@
+\subsection{Critical Analysis of Recent Work (2025 to 2026)}\label{sec:survey}
+The newest work frames the problem we solve, and the update rules of three 2026 defences are our main
+baselines (Section~\ref{sec:setup}); for each we give the approach, its finding, and how FOA compares.
+
+\textbf{WARDEN (2026)~\cite{warden}.} \emph{Approach:} screens what an adaptive detector learns against a
+frozen reference of its calibrated self. \emph{Finding:} it proves that from one label-free score
+stream, honest drift and slow contamination can be made indistinguishable. \emph{Against FOA:} its
+frozen-reserve rule stops the boundary poisoner (1\% of runs) but cannot follow drift: 52\% of runs are
+compromised by poison hidden in the clean core and it raises 59\% false alarms. FOA answers WARDEN's
+impossibility by adding the second stream it lacks, the peers, and is compromised in 15\% and 0\% of those
+runs with 9\% false alarms.
+
+\textbf{DriftXpert (2026)~\cite{driftxpert}.} \emph{Approach:} detects drift from a rising outlier ratio
+and triggers retraining. \emph{Finding:} the outlier ratio is a cheap, label-free drift signal.
+\emph{Against FOA:} slow poisoning never makes the ratio spike, so a gate built on it never closes and is
+compromised as often as a lone device (39\% overall, 64\% by the boundary poisoner); FOA is compromised in
+11\% and 0\%.
+
+\textbf{RTTAD (2026)~\cite{rttad}.} \emph{Approach:} adapts in rounds on the test samples it is confident
+about, normal and anomalous, and stops when too few remain. \emph{Finding:} confident-sample adaptation
+keeps a detector current without labels. \emph{Against FOA:} confident samples are exactly what a
+boundary poisoner supplies; the single-device rule built on this idea is compromised in 39\% of runs, 3.6
+times as often as FOA, and in every run of the one-model botnet, where FOA is never compromised.
+
+\textbf{CAPTURE (2026)~\cite{capture} and continual-learning poisoning (2026)~\cite{clpoison}.} CAPTURE
+shows that a single statistic forces a choice between accepting injected changes and rejecting genuine
+ones; the continual-learning analysis shows that regularised learners cannot converge under frequent
+shifted poison and proposes rolling back when the score spikes. Both confirm that one stream is not
+enough. FOA changes the observation model by adding peers, and our Proposition~\ref{prop:frontier}
+states exactly what still cannot be separated.
+
+\textbf{Rapid Poison (2026)~\cite{rapidpoison} and Su et al. (ICLR 2025)~\cite{su2025tta}.} Fast-updating
+defences are themselves an attack surface, and test-time adaptation can be poisoned by a realistic
+attacker with limited knowledge. Our threat model follows them: the attacker controls part of one
+device's traffic. FOA adds what they leave open, a defence with a proven bound.
+
+\textbf{ACORN-IDS (2026)~\cite{acorn} and CND-IDS (2025)~\cite{cndids}.} Both keep intrusion detectors
+learning from normal-only streams, which shows that continual on-line learning is where the field is
+heading; neither bounds what an attacker inside that stream can teach.
+
+\textbf{Surveys and datasets (2025 to 2026).} A 2026 survey of on-device learning in TinyML does not
+discuss security or poisoning~\cite{tinymlsurvey}, a 2025 survey of intrusion datasets lists none with
+documented concept drift~\cite{nidsurvey}, and CESNET-TimeSeries24 (2025)~\cite{cesnet} supplies 40 weeks
+of real network drift, which we use. A 2026 preprint frames self-calibration as an evidence
+budget~\cite{selfcal}; we have read only its abstract.
+
+\subsection{The Three Surveyed Foundational Papers}
+From 78 papers found and 28 read in full, three older papers define the attack, the detector and the
+features we build on.
+
+\textbf{ANTIDOTE (Rubinstein et al., ACM IMC 2009)~\cite{antidote}.} \emph{Approach:} a PCA-based
+network-wide anomaly detector that is periodically retrained on its own traffic; the authors poison it
+by adding chaff that grows slowly over weeks, the
+\href{https://en.wikipedia.org/wiki/Boiling_frog}{boiling-frog} attack, and defend it with robust PCA
+and a robust threshold. \emph{Findings:} a self-retraining detector can be walked toward an attack
+without ever alarming, and robust statistics make this much harder. \emph{Limitation:} retraining runs
+in batches on a central server over backbone traffic; it does not address learning on a device, honest
+drift that must be followed, or help from other devices.
+
+\textbf{Kloft and Laskov (JMLR 2012)~\cite{kloft}.} \emph{Approach:} a formal analysis of the online
+centroid anomaly detector, the detector we use, under an attacker who controls a share of its training
+traffic. \emph{Findings:} how far the centre can be moved is bounded by the attacker's traffic share,
+and learning can be protected by switching it off while the alarm rate is high. \emph{Limitation:} the
+protection is a stop switch; we show that an attacker can trip it with loud decoys and leave, so honest
+drift is never learned again (the freeze attack, Section~\ref{sec:eval}). It is a single-detector
+analysis, not tested on low-traffic IoT devices.
+
+\textbf{Kitsune (Mirsky et al., NDSS 2018)~\cite{kitsune}.} \emph{Approach:} an online, per-packet
+anomaly detector built on damped incremental traffic statistics and an ensemble of small autoencoders.
+\emph{Findings:} unsupervised detection of real attacks is accurate and light enough for a single-board
+computer. \emph{Limitation:} it stops learning after its training period, so it goes stale under drift,
+and it has no defence against poisoning. We adopt its damped statistics as our features.
+
+\subsection{Collaborative Detection and Robust Aggregation}
+The closest prior system is CIoTA (2018)~\cite{ciota}: devices of the same model train collaboratively
+and accept an update only when the group agrees, discarding the rest. FOA differs in three ways: peers
+are vulnerability-\emph{diverse}, so a monoculture botnet cannot manufacture consensus (FOA 0\% against
+CIoTA's 100\% when two of three cameras are infected); device-specific change is \emph{rationed} through a
+budget rather than discarded, so a device can still follow its own changes; and the guarantee is a bound
+on movement and time to compromise, not agreement. Byzantine-robust aggregation (Krum~\cite{krum}, the
+geometric median~\cite{lopuhaa,minsker}) protects one shared model in federated learning; FOA uses the
+geometric median only to estimate the common part of per-device updates and keeps every device's own
+detector. Decentralised rules such as BALANCE (2024)~\cite{balance}, ClippedGossip~\cite{clippedgossip}
+and the saturated innovation update~\cite{siu} combine consensus with a bounded local term, but toward a
+fixed optimum with a tolerance that shrinks, which would reject honest drift that arrives late; FOA tracks
+a moving normal with an allowance that grows. Earlier adaptive detectors (OWAD, 2023~\cite{owad}) and
+work on poisoning concept-drift detectors (2023)~\cite{korycki} and on-device learning on microcontrollers
+(2024)~\cite{sensors2024} complete the picture; a commercial patent describes comparing each entity with
+its peers~\cite{darktrace}, and FOA adds a specific rule with a stated bound and a microcontroller
+implementation.

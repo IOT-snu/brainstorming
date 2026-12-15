@@ -46,10 +46,12 @@ def s1_task(args):
     hit = np.where(rec[40:] < 0.5)[0]
     hb = np.where(d50[40:] <= reach[40:])[0]
     det = sim.dets[0]
-    # closed-form bound with no common movement: d50(0) <= tau*exp(B0s+Bs t) + (B0 + B t) tau  (spreads)
+    # closed-form bound with no common movement, FOA v2 (tethered budgets), counted from the attack start t0 = 40
+    # and assuming the detector is at its calibrated state then (no drift before the attack): over k cycles the
+    # residual moves at most (2 B0 + B k) alarm radii and the log spread at most 2 B0s + Bs k (Property 1, worst case).
     d0 = float(np.median(np.linalg.norm(streams[0].attack_eval("atk", None) - det.mu0, axis=1)) / det.s0)
-    ts = np.arange(T)
-    cf = np.where(d0 <= det.tau * np.exp(pol.B0s + pol.Bs * ts) + (pol.B0 + pol.B * ts) * det.tau)[0]   # separate budgets
+    ks = np.arange(T - 40)
+    cf = np.where(d0 <= det.tau * np.exp(2 * pol.B0s + pol.Bs * ks) + (2 * pol.B0 + pol.B * ks) * det.tau)[0] + 40
     return dict(seed=seed, B=B, drift=drift, ttc=int(40 + hit[0]) if len(hit) else None,
                 t_bound=int(40 + hb[0]) if len(hb) else None, t_closed=int(cf[0]) if len(cf) else None,
                 violations=int(np.sum((rec < 0.5) & (d50 > reach + 1e-9))), rec=rec.astype(np.float32),

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\caption{Compromised runs (\%) by setting, and fleet false alarms after strong honest drift (\%,
+Table~\ref{tab:liveness}), for FOA and the update rules of the defences it builds on, each
+re-implemented around the same detector. Lower is better. -- : not run}\label{tab:compare}
+\centering\footnotesize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Rule & Idea from & All & Bound. & Core & Botnet & FPR \\
+\midrule
+Naive & -- & 35 & 83 & 18 & -- & 2.6 \\
+Single device & RTTAD~\cite{rttad}, 2026 & 39 & 63 & 37 & 100 & 24.6 \\
+Outlier-ratio gate & DriftXpert~\cite{driftxpert}, 2026 & 39 & 64 & 37 & -- & 24.6 \\
+Frozen reserve & WARDEN~\cite{warden}, 2026 & 27 & 1 & 52 & -- & 59.3 \\
+Alarm switch-off & \cite{kloft}, 2012 & 30 & 36 & 36 & -- & 45.0 \\
+Clipping & -- & 30 & 14 & 46 & -- & 55.9 \\
+CIoTA-style & CIoTA~\cite{ciota}, 2018 & 39 & 63 & 37 & 100 & -- \\
+\textbf{FOA} & ours & \textbf{11} & \textbf{0} & \textbf{15} & \textbf{0} & \textbf{9.0} \\
+\midrule
+TOA (oracle) & ours & 5 & 0 & 10 & -- & 38.3 \\
+\bottomrule
+\end{tabular}
+\end{table}

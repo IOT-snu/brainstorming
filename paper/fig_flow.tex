@@ -1,0 +1,36 @@
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[x=1cm, y=1cm,
+  box/.style={draw=black!45, rounded corners=3pt, fill=black!4, text width=2.35cm, minimum height=1.25cm, align=center, font=\footnotesize, inner sep=3pt},
+  peer/.style={box, draw=blue!65!black, fill=blue!7},
+  bud/.style={box, draw=orange!75!black, fill=orange!9},
+  dec/.style={draw=black!55, diamond, aspect=1.6, fill=white, align=center, font=\footnotesize, inner sep=1pt},
+  ar/.style={-{Stealth[length=2.2mm]}, black!60, thick},
+  lab/.style={font=\scriptsize\itshape, black!70}]
+% row 1: on the device, then on the radio
+\node[box]  (x)  at (0,0)     {\textbf{Traffic batch}\\200 samples,\\16 numbers each};
+\node[box]  (s)  at (2.95,0)  {\textbf{Score and alarm}\\distance from centre\\over spread $>\tau$?};
+\node[box]  (p)  at (5.9,0)   {\textbf{Propose}\\learn from the clean,\\unalarmed core:\\shift $d$, spread $e$};
+\node[peer] (b)  at (8.85,0)  {\textbf{Sign and broadcast}\\one 92-byte\\HMAC frame};
+\node[peer] (v)  at (11.8,0)  {\textbf{Verify peers}\\drop forged, replayed\\or stale frames};
+\node[dec]  (q)  at (14.85,0) {$\ge 2$ peers\\heard?};
+% row 2: combine, budget, update (right to left)
+\node[peer] (c)  at (14.85,-2.6) {\textbf{Consensus}\\geometric median $m$,\\significance $w$};
+\node[peer] (l)  at (11.8,-2.6)  {\textbf{Agreement $\lambda$}\\does my own traffic\\move the same way?};
+\node[bud]  (a)  at (8.85,-2.6)  {\textbf{Common part}\\$a=w\lambda\bar m$, within\\the common budget};
+\node[bud]  (r)  at (5.9,-2.6)   {\textbf{Residual part}\\$r=d-a$, within\\$\norm{R}\le(B_0+Bt)\rho$};
+\node[box]  (u)  at (2.95,-2.6)  {\textbf{Update}\\$\mu\gets\mu+a+r$;\\spread $\ge$ calibrated};
+\node[box, fill=white, draw=black!30, text width=2.1cm] (n) at (0,-2.6) {next cycle\\(about 8\,s on\\the boards)};
+\draw[ar] (x) -- (s); \draw[ar] (s) -- (p); \draw[ar] (p) -- (b); \draw[ar] (b) -- (v); \draw[ar] (v) -- (q);
+\draw[ar] (q) -- node[right, lab]{yes} (c);
+\draw[ar] (c) -- (l); \draw[ar] (l) -- (a); \draw[ar] (a) -- (r); \draw[ar] (r) -- (u); \draw[ar] (u) -- (n);
+\draw[ar, rounded corners=4pt] (q.east) -- (16.75,0) -- (16.75,-3.75) -- node[pos=0.5, below, lab]{no: $a=0$, residual budget only} (5.9,-3.75) -- (r.south);
+\draw[ar, rounded corners=4pt, black!35] (n.north) -- (x.south);
+\node[lab, align=left, anchor=west] at (-1.2,-4.45) {\fcolorbox{blue!65!black}{blue!7}{\rule{0pt}{3pt}\hspace{6pt}} peer steps\qquad
+  \fcolorbox{orange!75!black}{orange!9}{\rule{0pt}{3pt}\hspace{6pt}} budgets that bound an attacker\qquad
+  \fcolorbox{black!45}{black!4}{\rule{0pt}{3pt}\hspace{6pt}} steps on the device alone};
+\end{tikzpicture}}
+\caption{One FOA learning cycle on device $i$. Peer-backed change (blue) is applied as far as the device's
+own traffic agrees; everything else passes through budgets that grow slowly and never close (orange). No
+step stops learning, so there is nothing for a freeze attack to trip.}\label{fig:flow}
+\end{figure*}

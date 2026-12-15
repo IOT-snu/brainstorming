@@ -65,6 +65,15 @@ class Detector:
     def reset(self):
         self.mu, self.s = self.mu0.copy(), self.s0
 
+    @property
+    def rho(self):
+        """Alarm radius in feature units: the unit of every FOA budget."""
+        return self.tau * self.s0
+
+    def score0(self, X):
+        """Score under the calibrated state (used by the frozen-reserve screen)."""
+        return np.linalg.norm(X - self.mu0, axis=1) / self.s0
+
     def state(self):
         return self.mu.copy(), self.s
 
@@ -113,4 +122,129 @@ class Detector:
 
     def apply(self, dmu, dls):
         self.mu = self.mu + dmu
-        self.s = float(self.s * np.exp(dls))
+        self.s = max(float(self.s * np.exp(dls)), getattr(self, "s_min", 0.0))   # s_min: coverage floor (fleet.FLOOR)
+
+
+class IFDetector(Detector):
+    """Isolation Forest detector adapted through the same (centre, spread) state.
+
+    The forest is fitted once on the clean calibration window and never retrained. What adapts is the
+    normal region it is applied to: a sample x is scored as forest(mu0 + (x - mu) * s0 / s), so moving
+    (mu, s) moves and rescales the learned normal region, exactly as for the centroid detector. Every
+    rule (single device, gates, FOA) therefore governs this detector through the same proposals, and
+    FOA's budgets keep their meaning (alarm radii in feature units).
+
+    Thresholds are calibration quantiles of the forest score (99th: alarm, 80th: core), as for the
+    centroid detector. The attacker margins used for "just inside the alarm radius" are mapped through
+    the same calibration quantiles, so poison sits at the same relative depth for both detectors.
+    """
+
+    def __init__(self, cal, tau_q=0.99, q_core=Q_CORE, eta=ETA, beta_seed=7, n_trees=64, seed=0):
+        from sklearn.ensemble import IsolationForest
+        super().__init__(cal, tau_q, q_core, eta, beta_seed)
+        cal = np.asarray(cal, dtype=np.float64)
+        r_geo = np.linalg.norm(cal - self.mu0, axis=1) / self.s0
+        self.tau_geo, self.c_geo, self._rho = self.tau, self.c, self.tau * self.s0
+        q_b, q_c = float(np.mean(r_geo <= self.tau - 0.3)), float(np.mean(r_geo <= self.c - 0.15))
+        self._fit(cal, n_trees, seed)
+        r = self._f(cal)
+        self.tau = float(np.quantile(r, tau_q))
+        self.c = float(np.quantile(r, q_core))
+        self.lim_b, self.lim_c = float(np.quantile(r, q_b)), float(np.quantile(r, q_c))
+        core = cal[r <= self.c]
+        self.kappa = float(np.sqrt(np.mean(np.sum((core - self.mu0) ** 2, 1)) / self.D) / self.s0)
+        rng = np.random.default_rng(beta_seed)
+        ratios = []
+        for _ in range(40):
+            d = rng.normal(size=self.D); d /= np.linalg.norm(d)
+            X = cal + 0.3 * self.s0 * d
+            rr = self._f(X)
+            acc, ra = X[rr <= self.tau], rr[rr <= self.tau]
+            if (ra <= self.c).sum() < 5 or (ra > self.c).sum() < 5:
+                continue
+            dc = (acc[ra <= self.c].mean(0) - self.mu0) @ d
+            ds = (acc[ra > self.c].mean(0) - self.mu0) @ d
+            ratios.append(ds / max(dc, 1e-9))
+        self.beta = float(np.median(ratios)) if ratios else 1.0
+        self.f0 = float(np.mean(r[r <= self.tau] > self.c))
+        self.reset()
+
+    def _fit(self, cal, n_trees, seed):
+        from sklearn.ensemble import IsolationForest
+        self.forest = IsolationForest(n_estimators=n_trees, max_samples=min(256, len(cal)), random_state=seed).fit(cal)
+
+    def _f(self, Z):
+        return -self.forest.score_samples(Z)
+
+    @property
+    def rho(self):
+        return self._rho
+
+    def score(self, X):
+        return self._f(self.mu0 + (X - self.mu) * (self.s0 / self.s))
+
+    def score0(self, X):
+        return self._f(X)
+
+
+class KitsuneDetector(IFDetector):
+    """Kitsune-style autoencoder ensemble (KitNET, Mirsky et al., NDSS 2018) in the same frame.
+
+    As in KitNET, features are grouped by correlation into clusters of at most M, one small autoencoder
+    (hidden size 0.75 of its input) learns each cluster, and an output autoencoder learns the vector of
+    their reconstruction errors; the anomaly score is the output autoencoder's RMSE. Inputs are min-max
+    normalised on the calibration window. Trained once on calibration and adapted only through (mu, s).
+    """
+    M = 5
+
+    def _fit(self, cal, n_trees, seed):
+        from sklearn.neural_network import MLPRegressor
+        D = cal.shape[1]
+        self.lo, self.hi = cal.min(0), cal.max(0)
+        X = self._norm(cal)
+        C = np.nan_to_num(np.corrcoef(X.T)) if D > 1 else np.ones((1, 1))
+        from scipy.cluster.hierarchy import linkage, fcluster
+        from scipy.spatial.distance import squareform
+        if D > self.M:
+            dist = np.clip(1 - np.abs(C), 0, None); np.fill_diagonal(dist, 0)
+            Z = linkage(squareform(dist, checks=False), "average")
+            k = int(np.ceil(D / self.M))
+            while True:
+                lab = fcluster(Z, k, "maxclust")
+                if max(np.bincount(lab)) <= self.M or k >= D:
+                    break
+                k += 1
+            self.groups = [np.where(lab == g)[0] for g in np.unique(lab)]
+        else:
+            self.groups = [np.arange(D)]
+        mk = lambda n: MLPRegressor(hidden_layer_sizes=(max(1, int(np.ceil(0.75 * n))),), activation="logistic",
+                                    max_iter=400, random_state=seed, tol=1e-5)
+        self.aes = [mk(len(g)).fit(X[:, g], X[:, g]) for g in self.groups]
+        E = self._errs(X)
+        self.elo, self.ehi = E.min(0), E.max(0)
+        En = (E - self.elo) / np.maximum(self.ehi - self.elo, 1e-12)
+        self.out = mk(En.shape[1]).fit(En, En)
+
+    def _norm(self, Z):
+        return (Z - self.lo) / np.maximum(self.hi - self.lo, 1e-12)
+
+    @staticmethod
+    def _ae(m, X):                       # forward pass of a one-hidden-layer sklearn MLP (logistic, identity out)
+        W1, W2 = m.coefs_; b1, b2 = m.intercepts_
+        return (1 / (1 + np.exp(-(X @ W1 + b1)))) @ W2 + b2
+
+    def _errs(self, X):
+        return np.stack([np.sqrt(np.mean((self._ae(ae, X[:, g]) - X[:, g]) ** 2, 1)) for ae, g in zip(self.aes, self.groups)], 1)
+
+    def _f(self, Z):
+        X = self._norm(np.asarray(Z, dtype=np.float64))
+        En = (self._errs(X) - self.elo) / np.maximum(self.ehi - self.elo, 1e-12)
+        return np.sqrt(np.mean((self._ae(self.out, En) - En) ** 2, 1))
+
+
+def make_detector(cal, kind="centroid", seed=0):
+    if kind == "iforest":
+        return IFDetector(cal, seed=seed)
+    if kind == "kitsune":
+        return KitsuneDetector(cal, seed=seed)
+    return Detector(cal)

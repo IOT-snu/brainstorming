@@ -1,0 +1,31 @@
+25 runs. Fleet false alarms, no attacker (%): all | q1 q2 q3 q4  ||  compromised (%): all, boundary, core, mimicry
+-- fleet A
+static        16.5 |   1.8  18.8  23.0  22.3 ||   n/a
+naive         26.9 |  21.0  28.7  30.6  27.2 || 100.0 100.0   nan   nan
+auto          44.7 |  10.6  46.8  61.4  59.6 ||   0.0   0.0   nan   nan
+auto_floor    17.0 |   2.2  19.4  24.3  22.0 ||   0.0   0.0   nan   nan
+frozen        44.7 |  10.6  46.8  61.4  59.6 ||   0.0   0.0   nan   nan
+kl            28.5 |  10.8  31.4  37.4  34.3 ||   0.0   0.0   nan   nan
+or            47.7 |  17.9  52.6  60.4  59.6 ||   0.0   0.0   nan   nan
+foa            0.0 |   0.1   0.0   0.0   0.0 ||   0.0   0.0   nan   nan
+foa_floor      0.0 |   0.0   0.0   0.0   0.0 ||   0.0   0.0   nan   nan
+-- fleet B
+static         nan |   nan   nan   nan   nan ||   n/a
+naive          nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+auto           nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+auto_floor     nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+frozen         nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+kl             nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+or             nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+foa            nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+foa_floor      nan |   nan   nan   nan   nan ||   nan   nan   nan   nan
+-- fleet A+B
+static        16.5 |   1.8  18.8  23.0  22.3 ||   n/a
+naive         26.9 |  21.0  28.7  30.6  27.2 || 100.0 100.0   nan   nan
+auto          44.7 |  10.6  46.8  61.4  59.6 ||   0.0   0.0   nan   nan
+auto_floor    17.0 |   2.2  19.4  24.3  22.0 ||   0.0   0.0   nan   nan
+frozen        44.7 |  10.6  46.8  61.4  59.6 ||   0.0   0.0   nan   nan
+kl            28.5 |  10.8  31.4  37.4  34.3 ||   0.0   0.0   nan   nan
+or            47.7 |  17.9  52.6  60.4  59.6 ||   0.0   0.0   nan   nan
+foa            0.0 |   0.1   0.0   0.0   0.0 ||   0.0   0.0   nan   nan
+foa_floor      0.0 |   0.0   0.0   0.0   0.0 ||   0.0   0.0   nan   nan

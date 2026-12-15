@@ -1,0 +1,21 @@
+\subsection{Tools}
+\textbf{Simulator.} A fleet simulator written in Python~3 with NumPy implements the detector, FOA, eight
+baselines, every attacker and the paired attacker-free controls, and runs experiments in parallel with
+the multiprocessing library; unit tests check the rule on a synthetic fleet with known geometry, and
+Matplotlib draws every figure from the stored results. \textbf{Device code.} FOA's on-device part is
+portable C99 with no heap, compiled with the Arduino-ESP32 core for the ESP32 and the ESP8266 Arduino core
+for NodeMCU boards, and checked against the Python reference cycle by cycle. Gossip uses
+\href{https://www.espressif.com/en/solutions/low-power-solutions/esp-now}{ESP-NOW} broadcast with our own
+HMAC-SHA256 tag. \textbf{Testbed.} Laptop scripts in Python (pyserial) log every board over USB and
+generate the UDP attack traffic; an
+\href{https://www.ti.com/product/INA226}{INA226} sensor measures board power. \textbf{Data.} N-BaIoT~\cite{nbaiot}
+(real benign, Mirai and BASHLITE traffic of nine devices) and CESNET-TimeSeries24~\cite{cesnet} (40 weeks
+of real traffic statistics).
+
+\subsection{Network Setup}
+\textbf{Simulated fleets.} The main fleet has the nine N-BaIoT devices, one each, and each device's peers
+are all devices of other vendors (seven or eight). A twelve-device fleet (three instances each of four
+models) tests the monoculture botnet, a four-vendor fleet matches a small testbed, and the CESNET fleet
+is twelve addresses of one institution. A learning cycle has 200 samples per device; a run is 240 cycles.
+\textbf{Boards.} Three ESP8266 NodeMCU boards on one phone hotspot gossip over ESP-NOW (each hears its
+two neighbours), with a learning cycle of about 7.8\,s; a laptop on the same hotspot plays the attacker.

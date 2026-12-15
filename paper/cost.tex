@@ -8,7 +8,7 @@ and HMAC-SHA256. Table~\ref{tab:cost} summarises the checks made without hardwar
 130 cycles had fewer than two peers), the C proposal matches the Python reference to a worst relative
 error of $5.4\times10^{-4}$ (float32 against float64) and the C FOA step to $6\times10^{-5}$, with zero
 mismatches. Frames packed in C are byte-identical to Python's; all 23{,}040 single-bit flips, wrong keys
-and stale cycle numbers are rejected; HMAC-SHA256 passes RFC 4231 test case 2.
+and stale cycle numbers are rejected; HMAC-SHA256 passes \href{https://datatracker.ietf.org/doc/html/rfc4231}{RFC 4231} test case 2.
 
 \textbf{Footprint.} Compiled for the ESP32 (Arduino-ESP32 core 3.3.12) the node firmware uses
 915{,}504 bytes of flash and 69{,}216 bytes of static RAM; the same Wi-Fi, UDP and ESP-NOW code without

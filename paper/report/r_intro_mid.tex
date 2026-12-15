@@ -1,0 +1,15 @@
+\subsection{What Has Been Done}
+The most recent defences, all from 2026, decide \emph{when} or \emph{what} to learn from one device's
+own stream: DriftXpert~\cite{driftxpert} retrains when an outlier ratio rises, RTTAD~\cite{rttad} adapts
+on confident samples, and WARDEN~\cite{warden} screens updates against a frozen reference and proves that
+one stream cannot separate drift from slow poisoning, a limit CAPTURE~\cite{capture} also shows.
+Earlier, ANTIDOTE~\cite{antidote} demonstrated slow poisoning, Kloft and Laskov~\cite{kloft} analysed it
+for our detector, Kitsune~\cite{kitsune} made online detection light enough for small devices, and
+CIoTA~\cite{ciota} let same-model devices vote on updates. Section~\ref{sec:related}
+reviews them in detail.
+
+\subsection{Problem Statement}
+None of these lets a detector keep learning \emph{on the device} while bounding how fast an attacker on
+that device can teach it that an attack is normal, without a stop switch the attacker can trip. From one
+device's own stream, honest drift and slow poisoning can be made indistinguishable~\cite{warden,capture},
+so a single device cannot solve this alone. We therefore ask:

@@ -1,0 +1,40 @@
+\subsection{Research Gaps}\label{sec:gaps}
+\begin{itemize}
+\item \textbf{G1, stale or unprotected on-device learning.} On-device detectors either stop learning
+  (Kitsune) or learn from everything they accept, which the boiling frog exploits.
+\item \textbf{G2, defences that can be frozen.} Poisoning defences either retrain on a server (ANTIDOTE)
+  or stop learning on a suspicious statistic (Kloft and Laskov, OWAD, DriftXpert, RTTAD). We found no
+  prior evaluation of an attacker who trips such a stop rule on purpose.
+\item \textbf{G3, one stream is not enough.} A single label-free stream cannot separate honest drift
+  from slow poisoning~\cite{warden,capture}. The only collaborative scheme, CIoTA, uses same-model peers,
+  whom one exploit can capture together, and discards every device-specific change.
+\item \textbf{G4, no guarantee on a microcontroller.} No prior on-device rule gives a provable minimum
+  time to compromise together with an implementation measured on microcontroller boards.
+\end{itemize}
+
+\subsection{Objective}
+FOA addresses all four gaps: it keeps learning on the device (G1) with no stop state (G2), uses
+vulnerability-\emph{diverse} peers as a second witness and rations rather than discards device-specific
+change (G3), and comes with proofs of bounded movement and a C implementation run on ESP8266 boards and
+compiled for the ESP32 (G4). Table~\ref{tab:litcompare} compares it with existing work, and
+Table~\ref{tab:borrow} lists what FOA builds on from each source.
+
+\begin{table*}[t]
+\caption{Existing work against the proposed system}\label{tab:litcompare}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Work & Where it learns & Stop-learning rule & Peers & Guarantee \\
+\midrule
+WARDEN (2026)~\cite{warden} & online & frozen reference screen & none & one-stream impossibility \\
+DriftXpert (2026)~\cite{driftxpert} & online & outlier-ratio trigger & none & none \\
+RTTAD (2026)~\cite{rttad} & online & stops when too few confident samples & none & none \\
+OWAD (2023)~\cite{owad} & online & adapts only after a shift test & none & none \\
+CIoTA (2018)~\cite{ciota} & device & discards updates without agreement & same model & agreement \\
+Kitsune (2018)~\cite{kitsune} & device, then stops & stops after training & none & none \\
+Kloft, Laskov (2012)~\cite{kloft} & one detector & alarm-rate switch-off & none & bound in attacker share \\
+ANTIDOTE (2009)~\cite{antidote} & server, in batches & none & none & robust statistics \\
+\textbf{FOA (ours)} & \textbf{device (ESP8266, ESP32)} & \textbf{none, never stops} & \textbf{vulnerability-diverse} & \textbf{bounded movement, time to compromise, Byzantine bias} \\
+\bottomrule
+\end{tabular}
+\end{table*}

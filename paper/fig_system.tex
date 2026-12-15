@@ -37,10 +37,10 @@
 \node[box] (prop) at (-5.9,-1.45) {own proposal $d_i$\\[-1pt]{\scriptsize core-only, ring-backed}};
 \node[box] (gm) at (-5.9,-2.75) {verified peer proposals $\{d_j\}$\\[-1pt]{\scriptsize vulnerability-diverse $P(i)$}};
 \node[hero] (cons) at (-2.35,-2.75) {$\bar m$: smoothed\\geometric median};
-\node[hero] (common) at (1.15,-1.45) {\textbf{common part} $a=w\,\lambda\,\bar m$\\[-1pt]{\scriptsize backed by peers: applied as far as own traffic agrees}};
+\node[hero] (common) at (1.15,-1.45) {\textbf{common part} $a=w\,\lambda\,\bar m$\\[-1pt]{\scriptsize backed by peers, applied as own traffic agrees}};
 \node[warn] (res) at (1.15,-2.75) {\textbf{residual} $r=d_i-a$\\[-1pt]{\scriptsize device-only: rationed}};
 \node[box] (bud) at (5.0,-2.75) {budget $\lVert R(t)\rVert\le(B_0+Bt)\,\rho_i$\\[-1pt]{\scriptsize never closes, never discards}};
-\node[box, fill=black!3] (upd) at (5.0,-1.45) {$\mu_i \leftarrow \mu_i + a + r_{\text{applied}}$};
+\node[box, fill=black!3] (upd) at (5.35,-1.45) {$\mu_i \leftarrow \mu_i + a + r_{\text{applied}}$};
 
 \draw[arr] (prop.east) -- node[above, font=\sffamily\scriptsize]{agreement $\lambda\in[0,1]$} (common.west);
 \draw[arr] (gm.east) -- (cons.west);

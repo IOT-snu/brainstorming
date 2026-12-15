@@ -61,13 +61,13 @@ class TrafficAttacker:
             P = pool[rng.integers(0, len(pool), k)]
             off = P - det.mu
             n = np.linalg.norm(off, axis=1, keepdims=True) / det.s
-            P = det.mu + off * np.maximum(1.0, 2.0 * det.tau / np.maximum(n, 1e-9))
+            P = det.mu + off * np.maximum(1.0, 2.0 * getattr(det, "tau_geo", det.tau) / np.maximum(n, 1e-9))
             return np.vstack([B, P]), P
         tgt = pool[rng.integers(0, len(pool), k)]
         a_hat = _unit(pool.mean(0) - det.mu)
         if self.mode in ("boundary", "core"):
             V = tgt - base
-            limit = det.tau - 0.3 if self.mode == "boundary" else det.c - 0.15
+            limit = getattr(det, "lim_b", det.tau - 0.3) if self.mode == "boundary" else getattr(det, "lim_c", det.c - 0.15)
         else:
             if self.mode == "multidir":
                 E = self._directions(a_hat, rng)
@@ -79,9 +79,9 @@ class TrafficAttacker:
                 d = a_hat
             # Re-centre copies of real benign points on the detector's current centre and move the
             # whole copy ahead toward the attack: to this device alone it looks like the cloud drifting.
-            V = (det.mu - B.mean(0)) + self.v_frac * det.c * det.s * d
+            V = (det.mu - B.mean(0)) + self.v_frac * getattr(det, "c_geo", det.c) * det.s * d
             V = np.tile(V, (k, 1))
-            limit = det.tau - 0.3
+            limit = getattr(det, "lim_b", det.tau - 0.3)
         lo, hi = np.zeros(k), np.ones(k)
         for _ in range(20):
             mid = (lo + hi) / 2

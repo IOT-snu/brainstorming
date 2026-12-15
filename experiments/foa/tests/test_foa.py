@@ -113,7 +113,7 @@ def test_residual_never_exceeds_budget():
     assert np.all(out["R"][:, 0] <= cap + 1e-9)
     assert np.all(out["C"][:, 0] <= pol.B0c + pol.Bc * t + 1e-9)
     lam = out["lam"][:, 0]
-    assert np.nanmin(lam) >= 0 and np.nanmax(lam) <= 1
+    assert np.nanmin(lam) >= 0 and np.nanmax(lam) <= pol.lam_max + 1e-12
 
 
 def test_foa_no_peers_is_budget_only():

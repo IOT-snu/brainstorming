@@ -1,0 +1,10 @@
+================  STEALTH SHOWDOWN (attacked node 1)  ================
+probe window = last 18 cycles (~120s)
+
+  method cycles poison_alarm% poison_disp probe_alarm%  verdict
+     foa    198          95.3       0.974        100.0
+   ciota    202          96.2       3.831        100.0
+    lone    196          95.5       1.502        100.0
+ nopeers    196          95.5       0.867        100.0
+
+FOA edges it: probe_alarm 100.0% vs best other 100.0% (thin margin).
